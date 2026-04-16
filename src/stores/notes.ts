@@ -1,23 +1,102 @@
 import { create } from "zustand";
-
-interface Note {
-  id: string;
-  title: string;
-  section: string;
-  tags: string[];
-  updated_at: string;
-}
+import {
+  api,
+  type Note,
+  type NotePreview,
+  type CommandCenterSnapshot,
+} from "../api/client";
 
 interface NotesState {
-  notes: Note[];
+  // Sidebar data
+  snapshot: CommandCenterSnapshot | null;
+  sectionNotes: Record<string, NotePreview[]>;
+
+  // Active note
+  activeNote: Note | null;
   activeNoteId: string | null;
-  setNotes: (notes: Note[]) => void;
-  setActiveNote: (id: string | null) => void;
+  isDirty: boolean;
+
+  // Loading
+  isLoading: boolean;
+  error: string | null;
+
+  // Actions
+  fetchDashboard: () => Promise<void>;
+  fetchSectionNotes: (section: string) => Promise<void>;
+  selectNote: (id: string) => Promise<void>;
+  updateBody: (body: string) => void;
+  saveNote: () => Promise<void>;
+  createNote: (section: string, title: string) => Promise<Note>;
+  clearError: () => void;
 }
 
-export const useNotesStore = create<NotesState>((set) => ({
-  notes: [],
+export const useNotesStore = create<NotesState>((set, get) => ({
+  snapshot: null,
+  sectionNotes: {},
+  activeNote: null,
   activeNoteId: null,
-  setNotes: (notes) => set({ notes }),
-  setActiveNote: (id) => set({ activeNoteId: id }),
+  isDirty: false,
+  isLoading: false,
+  error: null,
+
+  fetchDashboard: async () => {
+    try {
+      set({ isLoading: true, error: null });
+      const snapshot = await api.dashboard();
+      set({ snapshot, isLoading: false });
+    } catch (e) {
+      set({ error: (e as Error).message, isLoading: false });
+    }
+  },
+
+  fetchSectionNotes: async (section: string) => {
+    try {
+      const notes = await api.listNotes(section);
+      set((state) => ({
+        sectionNotes: { ...state.sectionNotes, [section]: notes },
+      }));
+    } catch (e) {
+      set({ error: (e as Error).message });
+    }
+  },
+
+  selectNote: async (id: string) => {
+    const { isDirty } = get();
+    if (isDirty) {
+      await get().saveNote();
+    }
+    try {
+      set({ isLoading: true });
+      const note = await api.getNote(id);
+      set({ activeNote: note, activeNoteId: id, isDirty: false, isLoading: false });
+    } catch (e) {
+      set({ error: (e as Error).message, isLoading: false });
+    }
+  },
+
+  updateBody: (body: string) => {
+    const { activeNote } = get();
+    if (activeNote) {
+      set({ activeNote: { ...activeNote, body }, isDirty: true });
+    }
+  },
+
+  saveNote: async () => {
+    const { activeNote, isDirty } = get();
+    if (!activeNote || !isDirty) return;
+    try {
+      await api.updateNote(activeNote.id, { body: activeNote.body });
+      set({ isDirty: false });
+    } catch (e) {
+      set({ error: (e as Error).message });
+    }
+  },
+
+  createNote: async (section: string, title: string) => {
+    const note = await api.createNote({ section, title });
+    await get().fetchSectionNotes(section);
+    return note;
+  },
+
+  clearError: () => set({ error: null }),
 }));
