@@ -2,25 +2,114 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from saints_desk import __version__
+from saints_desk.api import attachments as attachments_api
+from saints_desk.api import dashboard as dashboard_api
+from saints_desk.api import events as events_api
+from saints_desk.api import notes as notes_api
+from saints_desk.config import load_config
+from saints_desk.core.attachments import AttachmentsService
+from saints_desk.core.dashboard import DashboardService
+from saints_desk.core.notes import NotesService
+from saints_desk.core.scaffold import scaffold_if_empty
+from saints_desk.logging_setup import setup_logging
+from saints_desk.storage.file_watcher import FileWatcher
+from saints_desk.storage.indexer import Indexer
+from saints_desk.storage.markdown_store import MarkdownStore
 
 
-def create_app() -> FastAPI:
+def create_app(data_dir: Path | None = None) -> FastAPI:
     """Create and configure the FastAPI application."""
+    config = load_config()
+    if data_dir is not None:
+        config = config.model_copy(update={"data_dir": data_dir})
+
+    setup_logging(config.log_level)
+
+    store = MarkdownStore(config.data_dir)
+    indexer = Indexer(config.index_path)
+    notes_service = NotesService(store, indexer)
+    dashboard_service = DashboardService(notes_service)
+    attachments_service = AttachmentsService(config.data_dir)
+
+    watcher: FileWatcher | None = None
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+        nonlocal watcher
+        indexer.open()
+        store.ensure_sections()
+        scaffold_if_empty(store, indexer)
+
+        # Reindex existing notes
+        all_notes = store.read_all()
+        for note in all_notes:
+            path = store.find_note_path(note.id)
+            if path:
+                indexer.upsert(note, path)
+
+        def on_file_change(path: Path, event_type: str) -> None:
+            if event_type == "deleted":
+                row = indexer.get_by_path(str(path))
+                if row:
+                    indexer.remove(str(row["id"]))
+                    events_api.push_event("note_deleted", note_id=str(row["id"]), path=str(path))
+            else:
+                try:
+                    note = store.read_note(path)
+                    indexer.upsert(note, path)
+                    events_api.push_event("note_updated", note_id=note.id, path=str(path))
+                except Exception:
+                    pass
+
+        watcher = FileWatcher(config.data_dir, on_file_change)
+        watcher.start()
+
+        yield
+
+        if watcher:
+            watcher.stop()
+        indexer.close()
+
     app = FastAPI(
         title="Saint's Desk",
         version=__version__,
         docs_url="/docs",
+        lifespan=lifespan,
     )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Wire services to routers
+    notes_api.set_service(notes_service)
+    dashboard_api.set_service(dashboard_service)
+    attachments_api.set_service(attachments_service)
+
+    # Register routers
+    app.include_router(notes_api.router)
+    app.include_router(dashboard_api.router)
+    app.include_router(attachments_api.router)
+    app.include_router(events_api.router)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, object]:
         return {
             "ok": True,
             "version": __version__,
-            "notes_count": 0,
+            "notes_count": indexer.count(),
             "index_version": 1,
         }
 

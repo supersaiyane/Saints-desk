@@ -79,7 +79,7 @@ class Indexer:
     def open(self) -> None:
         """Open the database and create schema if needed."""
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(self._db_path))
+        self._conn = sqlite3.connect(str(self._db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
@@ -117,6 +117,11 @@ class Indexer:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 path=excluded.path, title=excluded.title, section=excluded.section,
+                status=excluded.status, pinned=excluded.pinned, archived=excluded.archived,
+                updated_at=excluded.updated_at, frontmatter_json=excluded.frontmatter_json,
+                body=excluded.body
+            ON CONFLICT(path) DO UPDATE SET
+                id=excluded.id, title=excluded.title, section=excluded.section,
                 status=excluded.status, pinned=excluded.pinned, archived=excluded.archived,
                 updated_at=excluded.updated_at, frontmatter_json=excluded.frontmatter_json,
                 body=excluded.body
