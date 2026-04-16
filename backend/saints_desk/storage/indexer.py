@@ -208,8 +208,13 @@ class Indexer:
         """Full-text search using FTS5."""
         from saints_desk.models.note import Section
 
+        # Escape FTS5 special characters by wrapping each token in double quotes
+        safe_query = self._escape_fts_query(query)
+        if not safe_query.strip():
+            return []
+
         conditions = ["notes_fts MATCH ?"]
-        params: list[object] = [query]
+        params: list[object] = [safe_query]
 
         if section:
             conditions.append("n.section = ?")
@@ -271,3 +276,17 @@ class Indexer:
         else:
             row = self.conn.execute("SELECT COUNT(*) as c FROM notes").fetchone()
         return int(row["c"]) if row else 0
+
+    @staticmethod
+    def _escape_fts_query(query: str) -> str:
+        """Escape a user query for safe FTS5 MATCH usage.
+
+        Wraps each word in double quotes to prevent FTS5 syntax errors
+        from special characters like apostrophes, colons, etc.
+        """
+        # Remove characters that break FTS5 even inside quotes
+        cleaned = query.replace('"', " ")
+        tokens = cleaned.split()
+        if not tokens:
+            return ""
+        return " ".join(f'"{token}"' for token in tokens)

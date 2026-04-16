@@ -166,18 +166,18 @@ export default function SlashMenu({
   return (
     <div
       ref={menuRef}
-      className="fixed bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-64 z-50 max-h-80 overflow-y-auto"
+      className="fixed bg-[var(--surface-raised)] border border-[var(--border-subtle)] rounded-xl shadow-[var(--shadow-lg)] py-1.5 w-[260px] z-50 max-h-80 overflow-y-auto"
       style={{ top: position.top, left: position.left }}
     >
       {filtered.map((item, i) => (
         <button
           key={item.title}
           onClick={() => execute(item)}
-          className={`w-full text-left px-3 py-2 flex items-center gap-3 text-sm ${
-            i === selectedIndex ? "bg-blue-50 text-blue-800" : "text-gray-700 hover:bg-gray-50"
+          className={`w-full text-left px-3 py-2 flex items-center gap-3 text-[13px] transition-colors ${
+            i === selectedIndex ? "bg-[var(--sidebar-active)] text-[var(--sidebar-active-text)]" : "text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)]"
           }`}
         >
-          <span className="w-8 text-center text-gray-400 font-mono text-xs">
+          <span className="w-7 h-7 flex items-center justify-center rounded-lg bg-[var(--sidebar-bg)] text-[var(--text-muted)] text-[11px] font-mono shrink-0">
             {item.icon}
           </span>
           <div>

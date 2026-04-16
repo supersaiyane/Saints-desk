@@ -52,36 +52,44 @@ export default function QuickCapture({ isOpen, onClose }: QuickCaptureProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-start justify-center pt-32 z-50">
-      <div className="bg-white rounded-lg shadow-xl w-[480px] overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">
-            Quick Capture → Ideas
-          </span>
-          <span className="text-xs text-gray-400">Cmd+Enter to save</span>
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-start justify-center pt-28 z-50">
+      <div className="bg-[var(--surface-raised)] rounded-2xl shadow-[var(--shadow-lg)] w-[480px] overflow-hidden border border-[var(--border-subtle)]">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-amber-400" />
+            <span className="text-[13px] font-medium text-[var(--text-primary)]">
+              Quick Capture
+            </span>
+          </div>
+          <kbd className="text-[10px] bg-gray-100 text-[var(--text-muted)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] font-mono">
+            Cmd+Enter
+          </kbd>
         </div>
         <textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="w-full p-4 text-sm outline-none resize-none min-h-[120px]"
-          placeholder="Capture an idea..."
+          className="w-full p-5 text-[14px] outline-none resize-none min-h-[140px] leading-relaxed placeholder:text-[var(--text-muted)]"
+          placeholder="What's on your mind?"
         />
-        <div className="px-4 py-2 border-t border-gray-100 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 rounded"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={!text.trim()}
-            className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-          >
-            Save
-          </button>
+        <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex justify-between items-center">
+          <span className="text-[11px] text-[var(--text-muted)]">Saves to Ideas</span>
+          <div className="flex gap-2">
+            <button
+              onClick={onClose}
+              className="px-3.5 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] rounded-lg transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={!text.trim()}
+              className="px-3.5 py-1.5 text-[13px] font-medium bg-[var(--accent)] text-white rounded-lg hover:bg-[var(--accent-hover)] disabled:opacity-40 shadow-sm transition-all active:scale-[0.97]"
+            >
+              Save
+            </button>
+          </div>
         </div>
       </div>
     </div>

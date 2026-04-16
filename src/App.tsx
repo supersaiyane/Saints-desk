@@ -67,11 +67,12 @@ function App() {
 
       {/* Error toast */}
       {error && (
-        <div className="fixed bottom-4 right-4 bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-lg shadow-lg text-sm">
-          <div className="flex items-center gap-2">
+        <div className="fixed bottom-5 right-5 bg-white border border-red-100 text-red-700 px-4 py-3 rounded-xl shadow-[var(--shadow-lg)] text-[13px] z-50 animate-[slideUp_0.3s_ease]">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
             <span>{error}</span>
-            <button onClick={clearError} className="text-red-400 hover:text-red-600">
-              x
+            <button onClick={clearError} className="text-red-300 hover:text-red-500 transition-colors ml-2">
+              <span className="text-lg leading-none">&times;</span>
             </button>
           </div>
         </div>
@@ -131,19 +132,19 @@ function CreateNoteModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-center justify-center z-50">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-lg shadow-xl p-6 w-96"
+        className="bg-[var(--surface-raised)] rounded-2xl shadow-[var(--shadow-lg)] p-6 w-[400px] border border-[var(--border-subtle)]"
       >
-        <h2 className="text-lg font-semibold mb-4">New Note</h2>
-        <div className="space-y-3">
+        <h2 className="text-[17px] font-semibold text-[var(--text-primary)] mb-5">Create Note</h2>
+        <div className="space-y-4">
           <div>
-            <label className="text-sm text-gray-600 block mb-1">Section</label>
+            <label className="text-[12px] font-medium text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">Section</label>
             <select
               value={section}
               onChange={(e) => setSection(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+              className="w-full border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[14px] bg-[var(--sidebar-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all"
             >
               <option value="projects">Projects</option>
               <option value="ideas">Ideas</option>
@@ -153,29 +154,29 @@ function CreateNoteModal({
             </select>
           </div>
           <div>
-            <label className="text-sm text-gray-600 block mb-1">Title</label>
+            <label className="text-[12px] font-medium text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">Title</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-              placeholder="Note title"
+              className="w-full border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[14px] bg-[var(--sidebar-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all placeholder:text-[var(--text-muted)]"
+              placeholder="What's this about?"
               autoFocus
             />
           </div>
         </div>
-        <div className="flex justify-end gap-2 mt-4">
+        <div className="flex justify-end gap-2.5 mt-6">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded"
+            className="px-4 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] rounded-xl transition-all"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!title.trim()}
-            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 text-[13px] font-medium bg-[var(--accent)] text-white rounded-xl hover:bg-[var(--accent-hover)] disabled:opacity-40 shadow-sm hover:shadow-md transition-all active:scale-[0.97]"
           >
             Create
           </button>

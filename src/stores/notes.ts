@@ -24,9 +24,11 @@ interface NotesState {
   fetchDashboard: () => Promise<void>;
   fetchSectionNotes: (section: string) => Promise<void>;
   selectNote: (id: string) => Promise<void>;
+  closeNote: () => Promise<void>;
   updateBody: (body: string) => void;
   saveNote: () => Promise<void>;
   createNote: (section: string, title: string) => Promise<Note>;
+  deleteNote: (id: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -74,6 +76,14 @@ export const useNotesStore = create<NotesState>((set, get) => ({
     }
   },
 
+  closeNote: async () => {
+    const { isDirty } = get();
+    if (isDirty) {
+      await get().saveNote();
+    }
+    set({ activeNote: null, activeNoteId: null, isDirty: false });
+  },
+
   updateBody: (body: string) => {
     const { activeNote } = get();
     if (activeNote) {
@@ -95,7 +105,25 @@ export const useNotesStore = create<NotesState>((set, get) => ({
   createNote: async (section: string, title: string) => {
     const note = await api.createNote({ section, title });
     await get().fetchSectionNotes(section);
+    await get().fetchDashboard();
     return note;
+  },
+
+  deleteNote: async (id: string) => {
+    try {
+      await api.deleteNote(id);
+      const { activeNoteId, activeNote } = get();
+      if (activeNoteId === id) {
+        set({ activeNote: null, activeNoteId: null, isDirty: false });
+      }
+      // Refresh sidebar
+      if (activeNote) {
+        await get().fetchSectionNotes(activeNote.section);
+      }
+      await get().fetchDashboard();
+    } catch (e) {
+      set({ error: (e as Error).message });
+    }
   },
 
   clearError: () => set({ error: null }),

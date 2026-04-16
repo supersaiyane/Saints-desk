@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { useNotesStore } from "../stores/notes";
 import type { NotePreview } from "../api/client";
 import { api } from "../api/client";
@@ -50,18 +51,34 @@ export default function CommandPalette({
     }
     const timer = setTimeout(async () => {
       try {
-        const notes = await api.listNotes();
-        const filtered = notes.filter(
-          (n) =>
-            n.title.toLowerCase().includes(query.toLowerCase()) ||
-            n.section.toLowerCase().includes(query.toLowerCase()),
-        );
-        setResults(filtered.slice(0, 10));
+        // Use FTS search for real full-text search across all notes
+        const hits = await api.searchNotes(query);
+        const mapped: NotePreview[] = hits.map((h) => ({
+          id: h.note.id,
+          title: h.note.title,
+          section: h.note.section,
+          preview: h.snippet,
+          tags: h.note.tags,
+          updated_at: h.note.updated_at,
+        }));
+        setResults(mapped.slice(0, 10));
         setSelectedIndex(0);
       } catch {
-        // ignore
+        // Fallback to listing if search fails
+        try {
+          const notes = await api.listNotes();
+          const filtered = notes.filter(
+            (n) =>
+              n.title.toLowerCase().includes(query.toLowerCase()) ||
+              n.section.toLowerCase().includes(query.toLowerCase()),
+          );
+          setResults(filtered.slice(0, 10));
+          setSelectedIndex(0);
+        } catch {
+          // ignore
+        }
       }
-    }, 150);
+    }, 200);
     return () => clearTimeout(timer);
   }, [query]);
 
@@ -121,35 +138,36 @@ export default function CommandPalette({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-start justify-center pt-24 z-50">
-      <div className="bg-white rounded-lg shadow-xl w-[500px] overflow-hidden">
-        <div className="p-3 border-b border-gray-100">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-start justify-center pt-[15vh] z-50">
+      <div className="bg-[var(--surface-raised)] rounded-2xl shadow-[var(--shadow-lg)] w-[520px] overflow-hidden border border-[var(--border-subtle)]">
+        <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center gap-3">
+          <Search size={16} className="text-[var(--text-muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="w-full text-sm outline-none placeholder-gray-400"
+            className="w-full text-[14px] outline-none placeholder:text-[var(--text-muted)] bg-transparent"
             placeholder="Search notes or type a command..."
           />
         </div>
-        <div className="max-h-72 overflow-y-auto py-1">
+        <div className="max-h-[320px] overflow-y-auto py-1.5">
           {allItems.length === 0 && query.trim() && (
-            <p className="px-4 py-3 text-sm text-gray-400">No results</p>
+            <p className="px-4 py-6 text-[13px] text-[var(--text-muted)] text-center">No results found</p>
           )}
           {allItems.map((item, i) => (
             <button
               key={`${item.label}-${i}`}
               onClick={item.action}
-              className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${
+              className={`w-full text-left px-4 py-2.5 text-[13px] flex items-center justify-between transition-colors ${
                 i === selectedIndex
-                  ? "bg-blue-50 text-blue-800"
-                  : "text-gray-700 hover:bg-gray-50"
+                  ? "bg-[var(--sidebar-active)] text-[var(--sidebar-active-text)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)]"
               }`}
             >
-              <span>{item.label}</span>
-              <span className="text-xs text-gray-400">{item.shortcut}</span>
+              <span className="font-medium">{item.label}</span>
+              <span className="text-[11px] text-[var(--text-muted)] bg-[var(--sidebar-bg)] px-1.5 py-0.5 rounded">{item.shortcut}</span>
             </button>
           ))}
         </div>

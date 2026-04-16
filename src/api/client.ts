@@ -107,4 +107,9 @@ export const api = {
   dashboard: () => apiFetch<CommandCenterSnapshot>("/dashboard"),
 
   dashboardToday: () => apiFetch<Note>("/dashboard/today"),
+
+  searchNotes: (query: string) =>
+    apiFetch<Array<{ note: Note; snippet: string; rank: number }>>(
+      `/notes/search?q=${encodeURIComponent(query)}`,
+    ),
 };

@@ -91,40 +91,45 @@ export default function Editor() {
 
   if (!activeNote) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-400">
-        <div className="text-center">
-          <p className="text-lg">Select a note from the sidebar</p>
-          <p className="text-sm mt-1">or press Cmd+N to create one</p>
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center">
+            <span className="text-2xl">&#9998;</span>
+          </div>
+          <div>
+            <p className="text-[15px] font-medium text-[var(--text-secondary)]">No note selected</p>
+            <p className="text-[13px] text-[var(--text-muted)] mt-1">
+              Pick one from the sidebar or press <kbd className="text-[11px] bg-gray-100 px-1.5 py-0.5 rounded border border-[var(--border-subtle)] font-mono">Cmd+N</kbd> to create
+            </p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Title */}
-      <div className="px-8 pt-6 pb-2">
-        <h1 className="text-2xl font-bold text-gray-900">{activeNote.title}</h1>
-        <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
-          <span>{activeNote.section}</span>
-          {activeNote.tags.length > 0 && (
-            <>
-              <span>·</span>
-              {activeNote.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"
-                >
-                  {tag}
-                </span>
-              ))}
-            </>
-          )}
-        </div>
+    <div className="flex-1 flex flex-col overflow-hidden bg-[var(--surface)]">
+      {/* Title area */}
+      <div className="px-10 pt-8 pb-3">
+        <h1 className="text-[26px] font-bold text-[var(--text-primary)] tracking-tight leading-tight">
+          {activeNote.title}
+        </h1>
+        {activeNote.tags.length > 0 && (
+          <div className="flex items-center gap-1.5 mt-2.5">
+            {activeNote.tags.map((tag) => (
+              <span
+                key={tag}
+                className="text-[11px] font-medium text-[var(--accent)] bg-blue-50 px-2 py-0.5 rounded-full"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Tiptap Editor */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-8 py-4 prose prose-sm max-w-none">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-10 py-4 max-w-none">
         <EditorContent editor={editor} />
       </div>
 

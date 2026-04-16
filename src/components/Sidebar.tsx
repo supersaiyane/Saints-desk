@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Calendar, CalendarDays, Folder, Lightbulb, PenLine, BarChart3, BookOpen, type LucideIcon } from "lucide-react";
 import { useNotesStore } from "../stores/notes";
 import type { NotePreview } from "../api/client";
 
 const SECTIONS = [
-  { key: "today", label: "TODAY", icon: "📅" },
-  { key: "week", label: "Week", icon: "📆" },
-  { key: "projects", label: "PROJECTS", icon: "📁" },
-  { key: "ideas", label: "IDEAS", icon: "💡" },
-  { key: "content", label: "CONTENT", icon: "📝" },
-  { key: "metrics", label: "METRICS", icon: "📊" },
-  { key: "reference", label: "Reference", icon: "📚" },
+  { key: "projects", label: "Projects", icon: Folder },
+  { key: "ideas", label: "Ideas", icon: Lightbulb },
+  { key: "content", label: "Content", icon: PenLine },
+  { key: "metrics", label: "Metrics", icon: BarChart3 },
+  { key: "reference", label: "Reference", icon: BookOpen },
 ] as const;
 
 interface SidebarProps {
@@ -50,69 +48,48 @@ export default function Sidebar({ onCreateNote }: SidebarProps) {
     });
   };
 
-  const handleTodayClick = () => {
-    if (snapshot?.today) {
-      selectNote(snapshot.today.id);
-    }
-  };
-
-  const handleWeekClick = () => {
-    if (snapshot?.week) {
-      selectNote(snapshot.week.id);
-    }
-  };
-
   return (
-    <aside className="w-64 shrink-0 border-r border-gray-200 bg-gray-50 flex flex-col h-full overflow-hidden">
-      <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-gray-800">
+    <aside className="w-[260px] shrink-0 bg-[var(--sidebar-bg)] flex flex-col h-full overflow-hidden border-r border-[var(--border-subtle)]">
+      {/* Header */}
+      <div className="px-5 py-4 flex items-center justify-between">
+        <h1 className="text-[15px] font-semibold text-[var(--text-primary)] tracking-tight">
           Saint&apos;s Desk
         </h1>
         <button
           onClick={onCreateNote}
-          className="p-1 rounded hover:bg-gray-200 text-gray-500"
+          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--sidebar-hover)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all duration-150"
           title="New note (Cmd+N)"
         >
-          <Plus size={18} />
+          <Plus size={16} strokeWidth={2} />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-2 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-1">
         {/* Today */}
-        <button
-          onClick={handleTodayClick}
-          className={`w-full text-left px-3 py-2 rounded text-sm font-medium ${
-            snapshot?.today && activeNoteId === snapshot.today.id
-              ? "bg-blue-100 text-blue-800"
-              : "text-gray-700 hover:bg-gray-100"
-          }`}
-        >
-          📅 TODAY
-        </button>
+        <NavButton
+          icon={<Calendar size={16} />}
+          label="Today"
+          isActive={!!snapshot?.today && snapshot.today.id === activeNoteId}
+          onClick={() => snapshot?.today && selectNote(snapshot.today.id)}
+        />
 
         {/* Week */}
-        <button
-          onClick={handleWeekClick}
-          className={`w-full text-left px-3 py-2 rounded text-sm font-medium ${
-            snapshot?.week && activeNoteId === snapshot.week.id
-              ? "bg-blue-100 text-blue-800"
-              : "text-gray-700 hover:bg-gray-100"
-          }`}
-        >
-          📆 Week
-        </button>
+        <NavButton
+          icon={<CalendarDays size={16} />}
+          label="This Week"
+          isActive={!!snapshot?.week && snapshot.week.id === activeNoteId}
+          onClick={() => snapshot?.week && selectNote(snapshot.week.id)}
+        />
 
-        <div className="border-t border-gray-200 my-2" />
+        <div className="h-px bg-[var(--border-subtle)] my-3 mx-2" />
 
         {/* Expandable sections */}
-        {SECTIONS.filter(
-          (s) => s.key !== "today" && s.key !== "week",
-        ).map((section) => (
+        {SECTIONS.map((section) => (
           <SectionGroup
             key={section.key}
             sectionKey={section.key}
             label={section.label}
-            icon={section.icon}
+            Icon={section.icon}
             notes={sectionNotes[section.key] || []}
             expanded={expandedSections.has(section.key)}
             activeNoteId={activeNoteId}
@@ -123,6 +100,34 @@ export default function Sidebar({ onCreateNote }: SidebarProps) {
         ))}
       </nav>
     </aside>
+  );
+}
+
+function NavButton({
+  icon,
+  label,
+  isActive,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium flex items-center gap-2.5 transition-all duration-150 ${
+        isActive
+          ? "bg-[var(--sidebar-active)] text-[var(--sidebar-active-text)]"
+          : "text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--text-primary)]"
+      }`}
+    >
+      <span className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}>
+        {icon}
+      </span>
+      {label}
+    </button>
   );
 }
 
@@ -141,7 +146,7 @@ function getSectionCount(
 interface SectionGroupProps {
   sectionKey: string;
   label: string;
-  icon: string;
+  Icon: LucideIcon;
   notes: NotePreview[];
   expanded: boolean;
   activeNoteId: string | null;
@@ -152,7 +157,7 @@ interface SectionGroupProps {
 
 function SectionGroup({
   label,
-  icon,
+  Icon,
   notes,
   expanded,
   activeNoteId,
@@ -164,37 +169,44 @@ function SectionGroup({
     <div>
       <button
         onClick={onToggle}
-        className="w-full text-left px-3 py-2 rounded text-sm font-medium text-gray-700 hover:bg-gray-100 flex items-center justify-between"
+        className="w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--text-primary)] flex items-center justify-between transition-all duration-150"
       >
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-2.5">
           <ChevronRight
-            size={14}
-            className={`transition-transform ${expanded ? "rotate-90" : ""}`}
+            size={12}
+            className={`text-[var(--text-muted)] transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}
           />
-          {icon} {label}
+          <span className="text-[var(--text-muted)]">
+            <Icon size={16} />
+          </span>
+          {label}
         </span>
         {count !== null && (
-          <span className="text-xs text-gray-400">{count}</span>
+          <span className="text-[11px] text-[var(--text-muted)] bg-white/60 px-1.5 py-0.5 rounded-md">
+            {count}
+          </span>
         )}
       </button>
 
       {expanded && (
-        <div className="ml-4 space-y-0.5">
+        <div className="ml-[26px] mt-0.5 space-y-px border-l border-[var(--border-subtle)] pl-2.5">
           {notes.map((note) => (
             <button
               key={note.id}
               onClick={() => onSelectNote(note.id)}
-              className={`w-full text-left px-3 py-1.5 rounded text-sm truncate ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-md text-[13px] truncate transition-all duration-150 ${
                 activeNoteId === note.id
-                  ? "bg-blue-100 text-blue-800"
-                  : "text-gray-600 hover:bg-gray-100"
+                  ? "bg-[var(--sidebar-active)] text-[var(--sidebar-active-text)] font-medium"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--text-primary)]"
               }`}
             >
               {note.title}
             </button>
           ))}
           {notes.length === 0 && (
-            <p className="px-3 py-1 text-xs text-gray-400">No notes</p>
+            <p className="px-2.5 py-1.5 text-[12px] text-[var(--text-muted)] italic">
+              Empty
+            </p>
           )}
         </div>
       )}

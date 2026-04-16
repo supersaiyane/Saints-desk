@@ -2,42 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+:root {
+  --sidebar-bg: #f8f8fa;
+  --sidebar-hover: rgba(0, 0, 0, 0.04);
+  --sidebar-active: rgba(59, 130, 246, 0.08);
+  --sidebar-active-text: #1d4ed8;
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --text-primary: #1a1a2e;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+* {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Tiptap Editor Styles */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", Arial, sans-serif;
+  background: var(--surface);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ─── Tiptap Editor ─────────────────────────────────────── */
+
 .tiptap {
   outline: none;
   min-height: 400px;
   word-break: break-word;
   overflow-wrap: break-word;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-primary);
 }
 
 .tiptap > * + * {
-  margin-top: 0.75em;
+  margin-top: 0.6em;
 }
 
 .tiptap h1 {
-  font-size: 1.5em;
+  font-size: 1.75em;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-top: 1.5em;
+  color: var(--text-primary);
 }
 
 .tiptap h2 {
-  font-size: 1.25em;
-  font-weight: 600;
+  font-size: 1.35em;
+  font-weight: 650;
   line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin-top: 1.25em;
+  color: var(--text-primary);
 }
 
 .tiptap h3 {
   font-size: 1.1em;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
+  margin-top: 1em;
+  color: var(--text-primary);
+}
+
+.tiptap p {
+  color: #374151;
 }
 
 .tiptap ul,
@@ -46,7 +107,7 @@ body {
 }
 
 .tiptap li {
-  margin: 0.25em 0;
+  margin: 0.3em 0;
 }
 
 .tiptap ul[data-type="taskList"] {
@@ -67,87 +128,117 @@ body {
   cursor: pointer;
 }
 
+.tiptap ul[data-type="taskList"] li label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .tiptap ul[data-type="taskList"] li[data-checked="true"] span {
   text-decoration: line-through;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .tiptap blockquote {
-  border-left: 3px solid #d1d5db;
+  border-left: 3px solid var(--accent);
   padding-left: 1em;
-  color: #6b7280;
+  margin-left: 0;
+  color: var(--text-secondary);
   font-style: italic;
+  background: rgba(59, 130, 246, 0.03);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 0.5em 1em;
 }
 
 .tiptap pre {
   background: #1e1e2e;
   color: #cdd6f4;
-  padding: 1em;
-  border-radius: 0.5em;
+  padding: 1em 1.25em;
+  border-radius: var(--radius-md);
   overflow-x: auto;
-  font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
-  font-size: 0.875em;
+  font-family: "SF Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 0.85em;
+  line-height: 1.6;
+  box-shadow: var(--shadow-sm);
 }
 
 .tiptap code {
-  background: #f3f4f6;
-  color: #dc2626;
-  padding: 0.15em 0.3em;
-  border-radius: 0.25em;
-  font-size: 0.9em;
+  background: rgba(59, 130, 246, 0.08);
+  color: #6366f1;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  font-size: 0.88em;
+  font-family: "SF Mono", "JetBrains Mono", monospace;
 }
 
 .tiptap pre code {
   background: none;
   color: inherit;
   padding: 0;
+  font-size: inherit;
 }
 
 .tiptap table {
   border-collapse: collapse;
   width: 100%;
   margin: 1em 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .tiptap th,
 .tiptap td {
-  border: 1px solid #d1d5db;
-  padding: 0.5em 0.75em;
+  border: 1px solid var(--border-subtle);
+  padding: 0.6em 0.85em;
   text-align: left;
 }
 
 .tiptap th {
-  background: #f9fafb;
+  background: var(--sidebar-bg);
   font-weight: 600;
+  font-size: 0.9em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
 }
 
 .tiptap hr {
   border: none;
-  border-top: 1px solid #e5e7eb;
-  margin: 1.5em 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 2em 0;
 }
 
 .tiptap img {
   max-width: 100%;
   height: auto;
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .tiptap a {
-  color: #2563eb;
-  text-decoration: underline;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+  transition: border-color 0.15s ease;
+}
+
+.tiptap a:hover {
+  border-bottom-color: var(--accent);
 }
 
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #9ca3af;
+  color: var(--text-muted);
   pointer-events: none;
   height: 0;
 }
 
 .tiptap strong {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .tiptap em {
@@ -156,4 +247,18 @@ body {
 
 .tiptap s {
   text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* ─── Transitions ───────────────────────────────────────── */
+
+.transition-smooth {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── Backdrop blur for modals ──────────────────────────── */
+
+.backdrop-blur-modal {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
