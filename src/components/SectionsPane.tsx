@@ -1,51 +1,67 @@
-import { Calendar, CalendarDays, Folder, Lightbulb, PenLine, BarChart3, BookOpen, Pin, Archive, FileText, Plus, type LucideIcon } from "lucide-react";
-import { useNotesStore } from "../stores/notes";
+import { useEffect, useRef, useState } from "react";
+import { Calendar, CalendarDays, Folder, Lightbulb, PenLine, BarChart3, BookOpen, Pin, Archive, FileText, FolderPlus, type LucideIcon } from "lucide-react";
+import { api } from "../api/client";
 
-const SECTIONS: Array<{ key: string; label: string; icon: LucideIcon }> = [
-  { key: "today", label: "Today", icon: Calendar },
-  { key: "week", label: "Week", icon: CalendarDays },
-  { key: "projects", label: "Projects", icon: Folder },
-  { key: "ideas", label: "Ideas", icon: Lightbulb },
-  { key: "content", label: "Content", icon: PenLine },
-  { key: "metrics", label: "Metrics", icon: BarChart3 },
-  { key: "reference", label: "Reference", icon: BookOpen },
-];
+const BUILTIN_ICONS: Record<string, LucideIcon> = {
+  today: Calendar,
+  week: CalendarDays,
+  projects: Folder,
+  ideas: Lightbulb,
+  content: PenLine,
+  metrics: BarChart3,
+  reference: BookOpen,
+};
+
+interface SectionInfo {
+  key: string;
+  label: string;
+  builtin: boolean;
+  count: number;
+}
 
 interface SectionsPaneProps {
   activeSection: string | null;
   onSelectSection: (section: string | null) => void;
-  onCreateNote: () => void;
 }
 
-export default function SectionsPane({ activeSection, onSelectSection, onCreateNote }: SectionsPaneProps) {
-  const { snapshot } = useNotesStore();
+export default function SectionsPane({ activeSection, onSelectSection }: SectionsPaneProps) {
+  const [sections, setSections] = useState<SectionInfo[]>([]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const getCount = (key: string): number => {
-    if (!snapshot) return 0;
-    if (key === "today") return snapshot.today ? 1 : 0;
-    if (key === "week") return snapshot.week ? 1 : 0;
-    if (key === "projects") return snapshot.projects.length;
-    if (key === "ideas") return snapshot.ideas_count;
-    if (key === "content") return snapshot.content_upcoming;
-    if (key === "reference") return snapshot.reference_count;
-    return 0;
+  const fetchSections = async () => {
+    try {
+      const data = await api.listSections();
+      setSections(data);
+    } catch {
+      // ignore
+    }
   };
 
-  const totalCount = SECTIONS.reduce((sum, s) => sum + getCount(s.key), 0);
+  useEffect(() => {
+    fetchSections();
+  }, []);
+
+  const totalCount = sections.reduce((sum, s) => sum + s.count, 0);
+
+  const handleCreateSection = async (name: string) => {
+    await api.createSection(name);
+    await fetchSections();
+    setShowCreateModal(false);
+  };
 
   return (
-    <div className="w-[220px] shrink-0 bg-[#f5f5f7] flex flex-col h-full border-r border-[var(--border-subtle)] select-none">
+    <div className="w-[220px] shrink-0 bg-white flex flex-col h-full border-r border-[var(--border-subtle)] select-none">
       {/* Header */}
       <div className="px-4 pt-8 pb-3 flex items-center justify-between">
         <h1 className="text-[13px] font-semibold text-[var(--text-primary)] tracking-tight uppercase">
           Saint&apos;s Desk
         </h1>
         <button
-          onClick={onCreateNote}
+          onClick={() => setShowCreateModal(true)}
           className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-black/5 text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
-          title="New note (Cmd+N)"
+          title="Create category"
         >
-          <Plus size={15} strokeWidth={2.5} />
+          <FolderPlus size={15} strokeWidth={2} />
         </button>
       </div>
 
@@ -70,13 +86,13 @@ export default function SectionsPane({ activeSection, onSelectSection, onCreateN
 
         <div className="h-px bg-black/5 my-2 mx-2" />
 
-        {/* Sections */}
-        {SECTIONS.map((s) => (
+        {/* Dynamic sections — built-in first, then custom */}
+        {sections.map((s) => (
           <SectionItem
             key={s.key}
-            icon={s.icon}
+            icon={BUILTIN_ICONS[s.key] ?? Folder}
             label={s.label}
-            count={getCount(s.key)}
+            count={s.count}
             isActive={activeSection === s.key}
             onClick={() => onSelectSection(s.key)}
           />
@@ -94,6 +110,14 @@ export default function SectionsPane({ activeSection, onSelectSection, onCreateN
           muted
         />
       </nav>
+
+      {/* Create Category Modal */}
+      {showCreateModal && (
+        <CreateCategoryModal
+          onSubmit={handleCreateSection}
+          onClose={() => setShowCreateModal(false)}
+        />
+      )}
     </div>
   );
 }
@@ -124,7 +148,7 @@ function SectionItem({
             : "text-[var(--text-secondary)] hover:bg-black/[0.03] hover:text-[var(--text-primary)]"
       }`}
     >
-      <Icon size={15} className={isActive ? "text-white/80" : muted ? "text-[var(--text-muted)]" : "text-[var(--text-muted)]"} />
+      <Icon size={15} className={isActive ? "text-white/80" : "text-[var(--text-muted)]"} />
       <span className="flex-1 truncate">{label}</span>
       {count !== null && count > 0 && (
         <span className={`text-[11px] tabular-nums ${isActive ? "text-white/70" : "text-[var(--text-muted)]"}`}>
@@ -132,5 +156,58 @@ function SectionItem({
         </span>
       )}
     </button>
+  );
+}
+
+function CreateCategoryModal({
+  onSubmit,
+  onClose,
+}: {
+  onSubmit: (name: string) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim()) onSubmit(name.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-center justify-center z-50">
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-[var(--shadow-lg)] p-6 w-[380px] border border-[var(--border-subtle)]">
+        <h2 className="text-[17px] font-semibold text-[var(--text-primary)] mb-1">New Category</h2>
+        <p className="text-[13px] text-[var(--text-muted)] mb-5">
+          Creates a new folder in your notes directory.
+        </p>
+        <input
+          ref={inputRef}
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[14px] bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all placeholder:text-[var(--text-muted)]"
+          placeholder="e.g. journal, work, personal"
+        />
+        <div className="flex justify-end gap-2.5 mt-5">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] rounded-xl transition-all">
+            Cancel
+          </button>
+          <button type="submit" disabled={!name.trim()} className="px-4 py-2 text-[13px] font-medium bg-[var(--accent)] text-white rounded-xl hover:bg-[var(--accent-hover)] disabled:opacity-40 shadow-sm transition-all active:scale-[0.97]">
+            Create
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

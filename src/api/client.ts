@@ -112,4 +112,15 @@ export const api = {
     apiFetch<Array<{ note: Note; snippet: string; rank: number }>>(
       `/notes/search?q=${encodeURIComponent(query)}`,
     ),
+
+  listSections: () =>
+    apiFetch<Array<{ key: string; label: string; builtin: boolean; count: number }>>(
+      "/sections",
+    ),
+
+  createSection: (name: string) =>
+    apiFetch<{ key: string; label: string; builtin: boolean; count: number }>(
+      "/sections",
+      { method: "POST", body: JSON.stringify({ name }) },
+    ),
 };

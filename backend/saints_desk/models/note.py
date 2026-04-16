@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class Section(StrEnum):
-    """Valid note sections matching the 7 Command Center folders."""
+    """Built-in sections for the 7 Command Center folders."""
 
     TODAY = "today"
     WEEK = "week"
@@ -20,6 +20,9 @@ class Section(StrEnum):
     REFERENCE = "reference"
 
 
+BUILTIN_SECTIONS = {s.value for s in Section}
+
+
 class Note(BaseModel):
     """A single note with frontmatter and body."""
 
@@ -27,7 +30,7 @@ class Note(BaseModel):
 
     id: str
     title: str
-    section: Section
+    section: str  # built-in or custom category
     tags: list[str] = []
     status: str | None = None
     pinned: bool = False

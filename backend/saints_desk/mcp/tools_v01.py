@@ -193,7 +193,7 @@ async def _dispatch(
             {
                 "id": n.id,
                 "title": n.title,
-                "section": n.section.value,
+                "section": n.section,
                 "preview": n.body[:200] if n.body else "",
                 "tags": n.tags,
                 "updated_at": n.updated_at.isoformat(),

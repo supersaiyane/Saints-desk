@@ -9,7 +9,7 @@ import structlog
 
 from saints_desk.config import Config
 from saints_desk.models.errors import ConfirmationRequiredError, NoteNotFoundError
-from saints_desk.models.note import Note, SearchHit, Section
+from saints_desk.models.note import Note, SearchHit
 from saints_desk.storage.git_ops import auto_commit
 from saints_desk.storage.indexer import Indexer
 from saints_desk.storage.markdown_store import MarkdownStore
@@ -41,7 +41,16 @@ class NotesService:
         status: str | None = None,
     ) -> Note:
         """Create a new note."""
-        sec = Section(section)
+        # Validate section name (alphanumeric + hyphens, lowercase)
+        sec = section.lower().strip()
+        if not sec or not all(c.isalnum() or c in ("-", "_") for c in sec):
+            msg = f"Invalid section name: {section}"
+            raise ValueError(msg)
+
+        # Ensure the section folder exists
+        section_dir = self._store.data_dir / sec
+        section_dir.mkdir(parents=True, exist_ok=True)
+
         now = datetime.now(tz=UTC)
 
         note = Note(

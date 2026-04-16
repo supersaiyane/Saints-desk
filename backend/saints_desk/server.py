@@ -161,4 +161,34 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             "index_version": 1,
         }
 
+    @app.get("/sections")
+    async def list_sections() -> list[dict[str, object]]:
+        """List all sections (built-in + custom)."""
+        from saints_desk.models.note import BUILTIN_SECTIONS
+
+        sections: list[dict[str, object]] = []
+        for d in sorted(config.data_dir.iterdir()):
+            if d.is_dir() and not d.name.startswith(".") and d.name != "attachments":
+                note_count = len(list(d.glob("*.md")))
+                sections.append({
+                    "key": d.name,
+                    "label": d.name.replace("-", " ").replace("_", " ").title(),
+                    "builtin": d.name in BUILTIN_SECTIONS,
+                    "count": note_count,
+                })
+        return sections
+
+    @app.post("/sections", status_code=201, response_model=None)
+    async def create_section(data: dict[str, str]) -> dict[str, object] | JSONResponse:
+        """Create a new custom section (folder)."""
+        name = data.get("name", "").lower().strip().replace(" ", "-")
+        if not name or not all(c.isalnum() or c in ("-", "_") for c in name):
+            return JSONResponse(
+                status_code=400,
+                content={"code": "VALIDATION_ERROR", "message": "Invalid section name"},
+            )
+        section_dir = config.data_dir / name
+        section_dir.mkdir(parents=True, exist_ok=True)
+        return {"key": name, "label": name.replace("-", " ").title(), "builtin": False, "count": 0}
+
     return app

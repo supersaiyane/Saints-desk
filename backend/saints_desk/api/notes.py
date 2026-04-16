@@ -79,7 +79,7 @@ async def list_notes(
         NotePreview(
             id=n.id,
             title=n.title,
-            section=n.section.value,
+            section=str(n.section),
             preview=n.body[:200] if n.body else "",
             tags=n.tags,
             updated_at=n.updated_at.isoformat(),

@@ -70,7 +70,6 @@ function App() {
       <SectionsPane
         activeSection={activeSection}
         onSelectSection={setActiveSection}
-        onCreateNote={handleCreateNote}
       />
 
       {/* Pane 2: Note List */}

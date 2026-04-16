@@ -130,7 +130,7 @@ class Indexer:
                 note.id,
                 str(path),
                 note.title,
-                note.section.value,
+                str(note.section),
                 note.status,
                 int(note.pinned),
                 int(note.archived),
@@ -206,8 +206,6 @@ class Indexer:
 
     def search(self, query: str, section: str | None = None, limit: int = 20) -> list[SearchHit]:
         """Full-text search using FTS5."""
-        from saints_desk.models.note import Section
-
         # Escape FTS5 special characters by wrapping each token in double quotes
         safe_query = self._escape_fts_query(query)
         if not safe_query.strip():
@@ -243,7 +241,7 @@ class Indexer:
             note = Note(
                 id=str(row_dict["id"]),
                 title=str(row_dict["title"]),
-                section=Section(str(row_dict["section"])),
+                section=str(row_dict["section"]),
                 tags=tags,
                 status=fm_data.get("status"),
                 pinned=bool(row_dict.get("pinned", 0)),

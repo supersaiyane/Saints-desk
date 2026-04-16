@@ -29,10 +29,11 @@ class MarkdownStore:
     def data_dir(self) -> Path:
         return self._data_dir
 
-    def section_dir(self, section: Section) -> Path:
-        return self._data_dir / section.value
+    def section_dir(self, section: str | Section) -> Path:
+        val = section.value if isinstance(section, Section) else section
+        return self._data_dir / val
 
-    def note_path(self, section: Section, filename: str) -> Path:
+    def note_path(self, section: str | Section, filename: str) -> Path:
         return self.section_dir(section) / filename
 
     def ensure_sections(self) -> None:
@@ -69,7 +70,11 @@ class MarkdownStore:
         note_id = str(metadata.pop("id", ""))
         title = str(metadata.pop("title", ""))
         section_str = str(metadata.pop("section", ""))
-        section = Section(section_str)
+        # Accept both built-in Section enum values and custom section strings
+        try:
+            section: str | Section = Section(section_str)
+        except ValueError:
+            section = section_str
 
         tags_raw = metadata.pop("tags", [])
         tags = list(tags_raw) if isinstance(tags_raw, list) else []
@@ -101,10 +106,19 @@ class MarkdownStore:
             **{str(k): v for k, v in metadata.items()},
         )
 
-    def read_all(self, section: Section | None = None) -> list[Note]:
+    def read_all(self, section: str | Section | None = None) -> list[Note]:
         """Read all notes, optionally filtered by section."""
         notes: list[Note] = []
-        sections = [section] if section else list(Section)
+        if section:
+            sections: list[str | Section] = [section]
+        else:
+            # Scan all directories in data_dir (built-in + custom)
+            sections = list(Section)
+            builtin = {s.value for s in Section}
+            for d in sorted(self._data_dir.iterdir()):
+                skip = d.name.startswith(".") or d.name == "attachments"
+                if d.is_dir() and d.name not in builtin and not skip:
+                    sections.append(d.name)
 
         for sec in sections:
             sec_dir = self.section_dir(sec)
@@ -146,11 +160,11 @@ class MarkdownStore:
 
     def _filename_for_note(self, note: Note) -> str:
         """Derive a filename from the note's section and metadata."""
-        if note.section == Section.TODAY:
+        if str(note.section) == "today":
             return f"{note.created_at.strftime('%Y-%m-%d')}.md"
-        if note.section == Section.WEEK:
+        if str(note.section) == "week":
             return f"{note.created_at.strftime('%G-W%V')}.md"
-        if note.section == Section.IDEAS:
+        if str(note.section) == "ideas":
             return f"{note.created_at.strftime('%Y-%m-%dT%H-%M-%S')}.md"
 
         slug = self._slugify(note.title)
@@ -172,7 +186,7 @@ class MarkdownStore:
         metadata: dict[str, object] = {
             "id": note.id,
             "title": note.title,
-            "section": note.section.value,
+            "section": str(note.section),
             "tags": note.tags,
             "created_at": note.created_at.isoformat(),
             "updated_at": note.updated_at.isoformat(),

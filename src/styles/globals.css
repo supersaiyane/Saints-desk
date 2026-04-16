@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --sidebar-bg: #f8f8fa;
+  --sidebar-bg: #ffffff;
   --sidebar-hover: rgba(0, 0, 0, 0.04);
   --sidebar-active: rgba(59, 130, 246, 0.08);
   --sidebar-active-text: #1d4ed8;
