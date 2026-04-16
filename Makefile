@@ -17,9 +17,14 @@ install: ## Install all dependencies (Python + Node)
 
 dev: ## Start backend + frontend in parallel (dev mode)
 	@echo "Starting Saint's Desk (dev)..."
-	@make backend &
-	@sleep 1
-	@make frontend
+	@uv run saintsdesk serve &
+	@echo "Waiting for backend..."
+	@for i in 1 2 3 4 5 6 7 8 9 10; do \
+		curl -sf http://127.0.0.1:8741/healthz > /dev/null 2>&1 && break; \
+		sleep 1; \
+	done
+	@echo "Backend ready on :8741"
+	npm run dev
 
 backend: ## Start the Python backend (port 8741)
 	uv run saintsdesk serve
@@ -31,7 +36,11 @@ start: ## Start backend in background, open frontend
 	@echo "Starting backend..."
 	@uv run saintsdesk serve &
 	@echo $$! > .backend.pid
-	@sleep 1
+	@for i in 1 2 3 4 5 6 7 8 9 10; do \
+		curl -sf http://127.0.0.1:8741/healthz > /dev/null 2>&1 && break; \
+		sleep 1; \
+	done
+	@echo "Backend ready on :8741"
 	@echo "Starting frontend..."
 	@npm run dev &
 	@echo $$! > .frontend.pid

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from saints_desk.core.notes import NotesService
-from saints_desk.models.errors import ConfirmationRequiredError, NoteNotFoundError
 from saints_desk.models.note import Note, SearchHit
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -108,22 +107,16 @@ async def search_notes(
 
 @router.get("/{note_id}")
 async def get_note(note_id: str) -> Note:
-    try:
-        return await _svc().get(note_id)
-    except NoteNotFoundError:
-        raise HTTPException(status_code=404, detail=f"Note {note_id} not found") from None
+    return await _svc().get(note_id)
 
 
 @router.patch("/{note_id}")
 async def update_note(note_id: str, req: UpdateNoteRequest) -> Note:
-    try:
-        return await _svc().update(
-            note_id, body=req.body, title=req.title, tags=req.tags,
-            status=req.status, pinned=req.pinned,
-            extra_frontmatter=req.extra_frontmatter,
-        )
-    except NoteNotFoundError:
-        raise HTTPException(status_code=404, detail=f"Note {note_id} not found") from None
+    return await _svc().update(
+        note_id, body=req.body, title=req.title, tags=req.tags,
+        status=req.status, pinned=req.pinned,
+        extra_frontmatter=req.extra_frontmatter,
+    )
 
 
 @router.delete("/{note_id}")
@@ -132,22 +125,11 @@ async def delete_note(
     hard: bool = False,
     confirm: bool = False,
 ) -> DeleteResponse:
-    try:
-        result = await _svc().delete(note_id, hard=hard, confirm=confirm)
-        return DeleteResponse(ok=True, id=note_id, deleted=result)
-    except NoteNotFoundError:
-        raise HTTPException(status_code=404, detail=f"Note {note_id} not found") from None
-    except ConfirmationRequiredError:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "CONFIRMATION_REQUIRED", "message": "Set confirm=true for hard delete"},
-        ) from None
+    result = await _svc().delete(note_id, hard=hard, confirm=confirm)
+    return DeleteResponse(ok=True, id=note_id, deleted=result)
 
 
 @router.post("/{note_id}/append")
 async def append_to_note(note_id: str, req: AppendRequest) -> dict[str, object]:
-    try:
-        await _svc().append(note_id, req.content)
-        return {"ok": True, "id": note_id}
-    except NoteNotFoundError:
-        raise HTTPException(status_code=404, detail=f"Note {note_id} not found") from None
+    await _svc().append(note_id, req.content)
+    return {"ok": True, "id": note_id}

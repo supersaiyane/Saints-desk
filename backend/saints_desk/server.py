@@ -6,8 +6,9 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from saints_desk import __version__
 from saints_desk.api import attachments as attachments_api
@@ -20,6 +21,14 @@ from saints_desk.core.dashboard import DashboardService
 from saints_desk.core.notes import NotesService
 from saints_desk.core.scaffold import scaffold_if_empty
 from saints_desk.logging_setup import setup_logging
+from saints_desk.models.errors import (
+    AppError,
+    AttachmentTooLargeError,
+    ConfirmationRequiredError,
+    NoteNotFoundError,
+    SectionInvalidError,
+    ValidationError,
+)
 from saints_desk.storage.file_watcher import FileWatcher
 from saints_desk.storage.indexer import Indexer
 from saints_desk.storage.markdown_store import MarkdownStore
@@ -35,7 +44,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
     store = MarkdownStore(config.data_dir)
     indexer = Indexer(config.index_path)
-    notes_service = NotesService(store, indexer)
+    notes_service = NotesService(store, indexer, config=config)
     dashboard_service = DashboardService(notes_service)
     attachments_service = AttachmentsService(config.data_dir)
 
@@ -92,6 +101,45 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Structured error handlers per §11
+    @app.exception_handler(NoteNotFoundError)
+    async def _note_not_found(_req: Request, exc: NoteNotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content=AppError(code=exc.code, message=str(exc)).model_dump(),
+        )
+
+    @app.exception_handler(SectionInvalidError)
+    async def _section_invalid(_req: Request, exc: SectionInvalidError) -> JSONResponse:
+        return JSONResponse(
+            status_code=400,
+            content=AppError(code=exc.code, message=str(exc)).model_dump(),
+        )
+
+    @app.exception_handler(ConfirmationRequiredError)
+    async def _confirmation_required(_req: Request, exc: ConfirmationRequiredError) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content=AppError(
+                code=exc.code, message=str(exc),
+                next_step="Set confirm=true to proceed", retriable=True,
+            ).model_dump(),
+        )
+
+    @app.exception_handler(ValidationError)
+    async def _validation_error(_req: Request, exc: ValidationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content=AppError(code=exc.code, message=str(exc)).model_dump(),
+        )
+
+    @app.exception_handler(AttachmentTooLargeError)
+    async def _attachment_too_large(_req: Request, exc: AttachmentTooLargeError) -> JSONResponse:
+        return JSONResponse(
+            status_code=413,
+            content=AppError(code=exc.code, message=str(exc)).model_dump(),
+        )
 
     # Wire services to routers
     notes_api.set_service(notes_service)

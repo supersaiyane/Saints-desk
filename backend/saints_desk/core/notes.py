@@ -7,8 +7,10 @@ from pathlib import Path
 
 import structlog
 
+from saints_desk.config import Config
 from saints_desk.models.errors import ConfirmationRequiredError, NoteNotFoundError
 from saints_desk.models.note import Note, SearchHit, Section
+from saints_desk.storage.git_ops import auto_commit
 from saints_desk.storage.indexer import Indexer
 from saints_desk.storage.markdown_store import MarkdownStore
 
@@ -18,9 +20,17 @@ logger = structlog.get_logger()
 class NotesService:
     """Core service for note operations. Used by both REST and MCP."""
 
-    def __init__(self, store: MarkdownStore, indexer: Indexer) -> None:
+    def __init__(
+        self, store: MarkdownStore, indexer: Indexer, config: Config | None = None,
+    ) -> None:
         self._store = store
         self._indexer = indexer
+        self._config = config
+
+    def _maybe_git_commit(self, message: str) -> None:
+        """Trigger debounced git auto-commit if enabled."""
+        if self._config and self._config.git_auto_commit:
+            auto_commit(self._config.data_dir, message)
 
     async def create(
         self,
@@ -47,6 +57,7 @@ class NotesService:
 
         path = self._store.write_note(note)
         self._indexer.upsert(note, path)
+        self._maybe_git_commit(f"create: {title}")
         logger.info("note_created", id=note.id, section=section, title=title)
         return note
 
@@ -97,6 +108,7 @@ class NotesService:
             self._indexer.remove(note_id)
 
         self._indexer.upsert(updated, new_path)
+        self._maybe_git_commit(f"update: {updated.title}")
         logger.info("note_updated", id=note_id)
         return updated
 
@@ -111,6 +123,7 @@ class NotesService:
                 raise ConfirmationRequiredError(f"Permanently delete note {note_id}")
             self._store.delete_note(path)
             self._indexer.remove(note_id)
+            self._maybe_git_commit(f"delete: {note_id}")
             logger.info("note_deleted_permanent", id=note_id)
             return "permanent"
 
@@ -131,6 +144,7 @@ class NotesService:
         )
         new_path = self._store.write_note(archived)
         self._indexer.upsert(archived, new_path)
+        self._maybe_git_commit(f"archive: {note.title}")
         logger.info("note_archived", id=note_id)
         return "archived"
 
@@ -196,5 +210,6 @@ class NotesService:
 
         new_path = self._store.write_note(updated)
         self._indexer.upsert(updated, new_path)
+        self._maybe_git_commit(f"update: {updated.title}")
         logger.info("note_appended", id=note_id)
         return updated

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import structlog
 
+from saints_desk.models.errors import AttachmentTooLargeError
+
 logger = structlog.get_logger()
 
 MIME_TO_EXT: dict[str, str] = {
@@ -31,8 +33,7 @@ class AttachmentsService:
     async def store(self, data: bytes, mime: str) -> str:
         """Store an attachment and return the relative path."""
         if len(data) > MAX_SIZE:
-            msg = f"Attachment too large: {len(data)} bytes (max {MAX_SIZE})"
-            raise ValueError(msg)
+            raise AttachmentTooLargeError(len(data), MAX_SIZE)
 
         ext = MIME_TO_EXT.get(mime, ".bin")
         now = datetime.now(tz=UTC)

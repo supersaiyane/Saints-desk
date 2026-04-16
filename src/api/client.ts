@@ -4,15 +4,32 @@ export async function apiFetch<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    ...options,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `API error: ${res.status}`);
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`${BASE_URL}${path}`, {
+        headers: { "Content-Type": "application/json", ...options?.headers },
+        ...options,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.detail ?? body.message ?? `API error: ${res.status}`);
+      }
+      return res.json() as Promise<T>;
+    } catch (e) {
+      lastError = e as Error;
+      // Retry on network errors (backend not ready), not on HTTP errors
+      if (lastError.message && !lastError.message.startsWith("API error")) {
+        if ((e as TypeError).name === "TypeError") {
+          await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+          continue;
+        }
+      }
+      throw lastError;
+    }
   }
-  return res.json() as Promise<T>;
+  throw lastError ?? new Error("Request failed");
 }
 
 export interface NotePreview {
