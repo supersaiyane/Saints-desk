@@ -58,9 +58,9 @@ function App() {
   );
 
   return (
-    <div className="flex h-screen bg-white text-gray-900">
+    <div className="flex h-screen bg-white text-gray-900 overflow-hidden">
       <Sidebar onCreateNote={handleCreateNote} />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         <TopBar onSearch={() => setShowCommandPalette(true)} />
         <Editor />
       </div>

@@ -63,7 +63,7 @@ export default function Sidebar({ onCreateNote }: SidebarProps) {
   };
 
   return (
-    <aside className="w-64 border-r border-gray-200 bg-gray-50 flex flex-col h-full overflow-hidden">
+    <aside className="w-64 shrink-0 border-r border-gray-200 bg-gray-50 flex flex-col h-full overflow-hidden">
       <div className="p-4 border-b border-gray-200 flex items-center justify-between">
         <h1 className="text-lg font-semibold text-gray-800">
           Saint&apos;s Desk

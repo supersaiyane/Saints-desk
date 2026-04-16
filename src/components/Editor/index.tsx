@@ -124,7 +124,7 @@ export default function Editor() {
       </div>
 
       {/* Tiptap Editor */}
-      <div className="flex-1 overflow-y-auto px-8 py-4 prose prose-sm max-w-none">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-8 py-4 prose prose-sm max-w-none">
         <EditorContent editor={editor} />
       </div>
 

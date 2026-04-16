@@ -14,6 +14,8 @@ body {
 .tiptap {
   outline: none;
   min-height: 400px;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .tiptap > * + * {
