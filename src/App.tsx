@@ -2,25 +2,49 @@ import { useCallback, useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 import Editor from "./components/Editor";
+import QuickCapture from "./components/QuickCapture";
+import CommandPalette from "./components/CommandPalette";
 import { useNotesStore } from "./stores/notes";
 
 function App() {
-  const { createNote, selectNote, error, clearError } = useNotesStore();
+  const { createNote, selectNote, snapshot, error, clearError } = useNotesStore();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showQuickCapture, setShowQuickCapture] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
 
-  // Cmd+N — new note
+  // Global keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "n" && !e.shiftKey) {
+      const meta = e.metaKey || e.ctrlKey;
+
+      // Cmd+N — new note
+      if (meta && e.key === "n" && !e.shiftKey) {
         e.preventDefault();
         setShowCreateModal(true);
+      }
+      // Cmd+Shift+N — quick capture
+      if (meta && e.key === "N" && e.shiftKey) {
+        e.preventDefault();
+        setShowQuickCapture(true);
+      }
+      // Cmd+K — command palette
+      if (meta && e.key === "k") {
+        e.preventDefault();
+        setShowCommandPalette((v) => !v);
+      }
+      // Cmd+T — go to today
+      if (meta && e.key === "t" && !e.shiftKey) {
+        e.preventDefault();
+        if (snapshot?.today) {
+          selectNote(snapshot.today.id);
+        }
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [snapshot, selectNote]);
 
-  const handleCreateNote = useCallback(async () => {
+  const handleCreateNote = useCallback(() => {
     setShowCreateModal(true);
   }, []);
 
@@ -37,7 +61,7 @@ function App() {
     <div className="flex h-screen bg-white text-gray-900">
       <Sidebar onCreateNote={handleCreateNote} />
       <div className="flex-1 flex flex-col">
-        <TopBar onSearch={() => {}} />
+        <TopBar onSearch={() => setShowCommandPalette(true)} />
         <Editor />
       </div>
 
@@ -47,7 +71,7 @@ function App() {
           <div className="flex items-center gap-2">
             <span>{error}</span>
             <button onClick={clearError} className="text-red-400 hover:text-red-600">
-              ×
+              x
             </button>
           </div>
         </div>
@@ -60,6 +84,23 @@ function App() {
           onClose={() => setShowCreateModal(false)}
         />
       )}
+
+      {/* Quick Capture */}
+      <QuickCapture
+        isOpen={showQuickCapture}
+        onClose={() => setShowQuickCapture(false)}
+      />
+
+      {/* Command Palette */}
+      <CommandPalette
+        isOpen={showCommandPalette}
+        onClose={() => setShowCommandPalette(false)}
+        onCreateNote={handleCreateNote}
+        onQuickCapture={() => {
+          setShowCommandPalette(false);
+          setShowQuickCapture(true);
+        }}
+      />
     </div>
   );
 }
