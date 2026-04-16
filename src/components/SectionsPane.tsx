@@ -163,10 +163,11 @@ function CreateCategoryModal({
   onSubmit,
   onClose,
 }: {
-  onSubmit: (name: string) => void;
+  onSubmit: (name: string) => void | Promise<void>;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -179,14 +180,23 @@ function CreateCategoryModal({
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim()) onSubmit(name.trim());
+    e.stopPropagation();
+    if (!name.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onSubmit(name.trim());
+    } catch {
+      // handled by caller
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-center justify-center z-50">
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-[var(--shadow-lg)] p-6 w-[380px] border border-[var(--border-subtle)]">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-modal flex items-center justify-center z-[100]" onClick={(e) => e.stopPropagation()}>
+      <form onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-[var(--shadow-lg)] p-6 w-[380px] border border-[var(--border-subtle)]">
         <h2 className="text-[17px] font-semibold text-[var(--text-primary)] mb-1">New Category</h2>
         <p className="text-[13px] text-[var(--text-muted)] mb-5">
           Creates a new folder in your notes directory.
@@ -203,8 +213,8 @@ function CreateCategoryModal({
           <button type="button" onClick={onClose} className="px-4 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)] rounded-xl transition-all">
             Cancel
           </button>
-          <button type="submit" disabled={!name.trim()} className="px-4 py-2 text-[13px] font-medium bg-[var(--accent)] text-white rounded-xl hover:bg-[var(--accent-hover)] disabled:opacity-40 shadow-sm transition-all active:scale-[0.97]">
-            Create
+          <button type="submit" disabled={!name.trim() || isSubmitting} className="px-4 py-2 text-[13px] font-medium bg-[var(--accent)] text-white rounded-xl hover:bg-[var(--accent-hover)] disabled:opacity-40 shadow-sm transition-all active:scale-[0.97]">
+            {isSubmitting ? "Creating..." : "Create"}
           </button>
         </div>
       </form>
