@@ -200,9 +200,26 @@ body {
   background: var(--sidebar-bg);
   font-weight: 600;
   font-size: 0.9em;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--text-secondary);
+}
+
+.tiptap td.selectedCell,
+.tiptap th.selectedCell {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.tiptap .column-resize-handle {
+  background-color: var(--accent);
+  width: 2px;
+  pointer-events: none;
+  position: absolute;
+  right: -1px;
+  top: 0;
+  bottom: 0;
+}
+
+.tiptap table .tableWrapper {
+  overflow-x: auto;
 }
 
 .tiptap hr {

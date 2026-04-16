@@ -26,7 +26,6 @@ export default function Editor() {
     editorProps: {
       handleKeyDown: (_view, event) => {
         if (event.key === "/" && !slashMenu.isOpen) {
-          // Get cursor position for menu placement
           const { top, left } = _view.coordsAtPos(
             _view.state.selection.from,
           );

@@ -1,11 +1,11 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlignLeft, AlignCenter, AlignRight,
   TableIcon, ImageIcon, Code, Link2, Minus, Undo2, Redo2,
   ChevronDown, Highlighter, Palette,
+  Plus, Trash2, ArrowDown, ArrowRight,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
-import { useState } from "react";
 
 const COLORS = [
   { label: "Default", value: "" },
@@ -36,11 +36,26 @@ interface ToolbarProps {
 }
 
 export default function Toolbar({ editor }: ToolbarProps) {
-  const [showBlockMenu, setShowBlockMenu] = useState(false);
-  const [showTextColor, setShowTextColor] = useState(false);
-  const [showHighlight, setShowHighlight] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
 
   const currentBlock = BLOCK_TYPES.find((b) => b.check(editor))?.label ?? "Body";
+
+  // Close menus on click outside
+  useEffect(() => {
+    if (!openMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [openMenu]);
+
+  const toggleMenu = (name: string) => {
+    setOpenMenu((prev) => (prev === name ? null : name));
+  };
 
   const insertLink = useCallback(() => {
     const url = window.prompt("URL:");
@@ -49,23 +64,25 @@ export default function Toolbar({ editor }: ToolbarProps) {
     }
   }, [editor]);
 
+  const isInTable = editor.isActive("table");
+
   return (
-    <div className="shrink-0 h-10 border-b border-[var(--border-subtle)] flex items-center px-3 gap-0.5 bg-[#fafafa] overflow-x-auto">
-      {/* Group 1: Block type */}
+    <div ref={toolbarRef} className="shrink-0 border-b border-[var(--border-subtle)] flex flex-wrap items-center px-3 py-1.5 gap-0.5 bg-[#fafafa]">
+      {/* Group 1: Block type dropdown */}
       <div className="relative">
         <button
-          onClick={() => { setShowBlockMenu(!showBlockMenu); setShowTextColor(false); setShowHighlight(false); }}
-          className="flex items-center gap-1 px-2 py-1 rounded-md text-[12px] font-medium text-[var(--text-secondary)] hover:bg-black/5 transition-colors"
+          onMouseDown={(e) => { e.preventDefault(); toggleMenu("block"); }}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[12px] font-medium text-[var(--text-secondary)] hover:bg-black/5 transition-colors"
         >
           {currentBlock}
           <ChevronDown size={12} />
         </button>
-        {showBlockMenu && (
-          <div className="absolute top-full left-0 mt-1 bg-white rounded-xl shadow-[var(--shadow-lg)] border border-[var(--border-subtle)] py-1 w-44 z-50">
+        {openMenu === "block" && (
+          <Dropdown>
             {BLOCK_TYPES.map((b) => (
               <button
                 key={b.label}
-                onClick={() => { b.command(editor); setShowBlockMenu(false); }}
+                onMouseDown={(e) => { e.preventDefault(); b.command(editor); setOpenMenu(null); }}
                 className={`w-full text-left px-3 py-1.5 text-[12px] transition-colors ${
                   b.check(editor) ? "text-[var(--accent)] bg-blue-50 font-medium" : "text-[var(--text-secondary)] hover:bg-[#f5f5f7]"
                 }`}
@@ -73,77 +90,129 @@ export default function Toolbar({ editor }: ToolbarProps) {
                 {b.label}
               </button>
             ))}
-          </div>
+          </Dropdown>
         )}
       </div>
 
       <Divider />
 
-      {/* Group 2: Colors */}
+      {/* Group 2: Text color */}
       <div className="relative">
         <ToolbarButton
           icon={<Palette size={14} />}
           isActive={false}
-          onClick={() => { setShowTextColor(!showTextColor); setShowHighlight(false); setShowBlockMenu(false); }}
+          onMouseDown={() => toggleMenu("color")}
           title="Text color"
         />
-        {showTextColor && (
-          <ColorPicker
-            colors={COLORS}
-            onSelect={(color) => {
-              if (color) {
-                editor.chain().focus().setColor(color).run();
-              } else {
-                editor.chain().focus().unsetColor().run();
-              }
-              setShowTextColor(false);
-            }}
-          />
+        {openMenu === "color" && (
+          <Dropdown>
+            <div className="p-2">
+              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider mb-2 px-1">Text Color</p>
+              <div className="grid grid-cols-5 gap-1.5">
+                {COLORS.map((c) => (
+                  <button
+                    key={c.label}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      if (c.value) { editor.chain().focus().setColor(c.value).run(); }
+                      else { editor.chain().focus().unsetColor().run(); }
+                      setOpenMenu(null);
+                    }}
+                    title={c.label}
+                    className="w-7 h-7 rounded-full border border-black/10 hover:scale-110 transition-transform"
+                    style={{ backgroundColor: c.value || "#1a1a2e" }}
+                  />
+                ))}
+              </div>
+            </div>
+          </Dropdown>
         )}
       </div>
+
+      {/* Highlight */}
       <div className="relative">
         <ToolbarButton
           icon={<Highlighter size={14} />}
           isActive={editor.isActive("highlight")}
-          onClick={() => { setShowHighlight(!showHighlight); setShowTextColor(false); setShowBlockMenu(false); }}
+          onMouseDown={() => toggleMenu("highlight")}
           title="Highlight"
         />
-        {showHighlight && (
-          <ColorPicker
-            colors={COLORS}
-            onSelect={(color) => {
-              if (color) {
-                editor.chain().focus().toggleHighlight({ color }).run();
-              } else {
-                editor.chain().focus().unsetHighlight().run();
-              }
-              setShowHighlight(false);
-            }}
-          />
+        {openMenu === "highlight" && (
+          <Dropdown>
+            <div className="p-2">
+              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider mb-2 px-1">Highlight</p>
+              <div className="grid grid-cols-5 gap-1.5">
+                {COLORS.map((c) => (
+                  <button
+                    key={c.label}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      if (c.value) { editor.chain().focus().toggleHighlight({ color: c.value }).run(); }
+                      else { editor.chain().focus().unsetHighlight().run(); }
+                      setOpenMenu(null);
+                    }}
+                    title={c.label}
+                    className="w-7 h-7 rounded-full border border-black/10 hover:scale-110 transition-transform"
+                    style={{ backgroundColor: c.value || "#f5f5f5" }}
+                  />
+                ))}
+              </div>
+            </div>
+          </Dropdown>
         )}
       </div>
 
       <Divider />
 
       {/* Group 3: Alignment */}
-      <ToolbarButton icon={<AlignLeft size={14} />} isActive={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align left" />
-      <ToolbarButton icon={<AlignCenter size={14} />} isActive={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align center" />
-      <ToolbarButton icon={<AlignRight size={14} />} isActive={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align right" />
+      <ToolbarButton icon={<AlignLeft size={14} />} isActive={editor.isActive({ textAlign: "left" })} onMouseDown={() => editor.chain().focus().setTextAlign("left").run()} title="Align left" />
+      <ToolbarButton icon={<AlignCenter size={14} />} isActive={editor.isActive({ textAlign: "center" })} onMouseDown={() => editor.chain().focus().setTextAlign("center").run()} title="Align center" />
+      <ToolbarButton icon={<AlignRight size={14} />} isActive={editor.isActive({ textAlign: "right" })} onMouseDown={() => editor.chain().focus().setTextAlign("right").run()} title="Align right" />
 
       <Divider />
 
-      {/* Group 4: Quick inserts */}
-      <ToolbarButton icon={<TableIcon size={14} />} isActive={false} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert table" />
-      <ToolbarButton icon={<ImageIcon size={14} />} isActive={false} onClick={() => { const url = window.prompt("Image URL:"); if (url) editor.chain().focus().setImage({ src: url }).run(); }} title="Insert image" />
-      <ToolbarButton icon={<Link2 size={14} />} isActive={editor.isActive("link")} onClick={insertLink} title="Insert link" />
-      <ToolbarButton icon={<Code size={14} />} isActive={editor.isActive("codeBlock")} onClick={() => editor.chain().focus().toggleCodeBlock().run()} title="Code block" />
-      <ToolbarButton icon={<Minus size={14} />} isActive={false} onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Horizontal rule" />
+      {/* Group 4: Table insert with grid picker */}
+      <div className="relative">
+        <ToolbarButton
+          icon={<TableIcon size={14} />}
+          isActive={isInTable}
+          onMouseDown={() => toggleMenu("table")}
+          title="Insert table"
+        />
+        {openMenu === "table" && (
+          <Dropdown>
+            <TableGridPicker
+              onSelect={(rows, cols) => {
+                editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+                setOpenMenu(null);
+              }}
+            />
+          </Dropdown>
+        )}
+      </div>
+
+      <ToolbarButton icon={<ImageIcon size={14} />} isActive={false} onMouseDown={() => { const url = window.prompt("Image URL:"); if (url) editor.chain().focus().setImage({ src: url }).run(); }} title="Insert image" />
+      <ToolbarButton icon={<Link2 size={14} />} isActive={editor.isActive("link")} onMouseDown={insertLink} title="Insert link" />
+      <ToolbarButton icon={<Code size={14} />} isActive={editor.isActive("codeBlock")} onMouseDown={() => editor.chain().focus().toggleCodeBlock().run()} title="Code block" />
+      <ToolbarButton icon={<Minus size={14} />} isActive={false} onMouseDown={() => editor.chain().focus().setHorizontalRule().run()} title="Horizontal rule" />
+
+      {/* Table controls — show when cursor is in a table */}
+      {isInTable && (
+        <>
+          <Divider />
+          <ToolbarButton icon={<><ArrowDown size={12} /><Plus size={8} /></>} isActive={false} onMouseDown={() => editor.chain().focus().addRowAfter().run()} title="Add row below" />
+          <ToolbarButton icon={<><ArrowRight size={12} /><Plus size={8} /></>} isActive={false} onMouseDown={() => editor.chain().focus().addColumnAfter().run()} title="Add column right" />
+          <ToolbarButton icon={<><ArrowDown size={12} /><Trash2 size={8} /></>} isActive={false} onMouseDown={() => editor.chain().focus().deleteRow().run()} title="Delete row" />
+          <ToolbarButton icon={<><ArrowRight size={12} /><Trash2 size={8} /></>} isActive={false} onMouseDown={() => editor.chain().focus().deleteColumn().run()} title="Delete column" />
+          <ToolbarButton icon={<Trash2 size={14} />} isActive={false} onMouseDown={() => editor.chain().focus().deleteTable().run()} title="Delete table" />
+        </>
+      )}
 
       <div className="flex-1" />
 
       {/* Group 5: Undo/Redo */}
-      <ToolbarButton icon={<Undo2 size={14} />} isActive={false} onClick={() => editor.chain().focus().undo().run()} title="Undo (Cmd+Z)" disabled={!editor.can().undo()} />
-      <ToolbarButton icon={<Redo2 size={14} />} isActive={false} onClick={() => editor.chain().focus().redo().run()} title="Redo (Cmd+Shift+Z)" disabled={!editor.can().redo()} />
+      <ToolbarButton icon={<Undo2 size={14} />} isActive={false} onMouseDown={() => editor.chain().focus().undo().run()} title="Undo (Cmd+Z)" disabled={!editor.can().undo()} />
+      <ToolbarButton icon={<Redo2 size={14} />} isActive={false} onMouseDown={() => editor.chain().focus().redo().run()} title="Redo (Cmd+Shift+Z)" disabled={!editor.can().redo()} />
     </div>
   );
 }
@@ -151,26 +220,26 @@ export default function Toolbar({ editor }: ToolbarProps) {
 function ToolbarButton({
   icon,
   isActive,
-  onClick,
+  onMouseDown,
   title,
   disabled = false,
 }: {
   icon: React.ReactNode;
   isActive: boolean;
-  onClick: () => void;
+  onMouseDown: () => void;
   title: string;
   disabled?: boolean;
 }) {
   return (
     <button
-      onClick={onClick}
+      onMouseDown={(e) => { e.preventDefault(); if (!disabled) onMouseDown(); }}
       disabled={disabled}
       title={title}
       className={`w-7 h-7 flex items-center justify-center rounded-md transition-colors ${
         disabled
-          ? "text-[var(--text-muted)]/40 cursor-default"
+          ? "text-gray-300 cursor-default"
           : isActive
-            ? "bg-[var(--accent)]/10 text-[var(--accent)]"
+            ? "bg-blue-100 text-[var(--accent)]"
             : "text-[var(--text-muted)] hover:bg-black/5 hover:text-[var(--text-secondary)]"
       }`}
     >
@@ -183,25 +252,43 @@ function Divider() {
   return <div className="w-px h-5 bg-black/8 mx-1" />;
 }
 
-function ColorPicker({
-  colors,
-  onSelect,
-}: {
-  colors: Array<{ label: string; value: string }>;
-  onSelect: (color: string) => void;
-}) {
+function Dropdown({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute top-full left-0 mt-1 bg-white rounded-xl shadow-[var(--shadow-lg)] border border-[var(--border-subtle)] p-2 z-50">
-      <div className="grid grid-cols-5 gap-1.5">
-        {colors.map((c) => (
-          <button
-            key={c.label}
-            onClick={() => onSelect(c.value)}
-            title={c.label}
-            className="w-6 h-6 rounded-full border border-black/10 hover:scale-110 transition-transform"
-            style={{ backgroundColor: c.value || "#1a1a2e" }}
-          />
-        ))}
+    <div className="absolute top-full left-0 mt-1 bg-white rounded-xl shadow-[var(--shadow-lg)] border border-[var(--border-subtle)] py-1 z-50 min-w-[160px]">
+      {children}
+    </div>
+  );
+}
+
+function TableGridPicker({ onSelect }: { onSelect: (rows: number, cols: number) => void }) {
+  const [hoverRow, setHoverRow] = useState(0);
+  const [hoverCol, setHoverCol] = useState(0);
+  const maxRows = 10;
+  const maxCols = 10;
+
+  return (
+    <div className="p-3">
+      <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider mb-2">
+        {hoverRow > 0 ? `${hoverRow} x ${hoverCol} table` : "Select size"}
+      </p>
+      <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${maxCols}, 1fr)` }}>
+        {Array.from({ length: maxRows * maxCols }, (_, i) => {
+          const r = Math.floor(i / maxCols) + 1;
+          const c = (i % maxCols) + 1;
+          const isHighlighted = r <= hoverRow && c <= hoverCol;
+          return (
+            <button
+              key={i}
+              onMouseEnter={() => { setHoverRow(r); setHoverCol(c); }}
+              onMouseDown={(e) => { e.preventDefault(); onSelect(r, c); }}
+              className={`w-4 h-4 rounded-[2px] border transition-colors ${
+                isHighlighted
+                  ? "bg-[var(--accent)] border-[var(--accent)]"
+                  : "bg-white border-gray-200 hover:border-gray-300"
+              }`}
+            />
+          );
+        })}
       </div>
     </div>
   );

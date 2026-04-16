@@ -29,7 +29,9 @@ export function createExtensions(): Extensions {
       nested: true,
     }),
     Table.configure({
-      resizable: false,
+      resizable: true,
+      lastColumnResizable: true,
+      allowTableNodeSelection: true,
     }),
     TableRow,
     TableCell,
