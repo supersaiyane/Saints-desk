@@ -74,10 +74,7 @@ function App() {
       />
 
       {/* Pane 2: Note List */}
-      <NoteList
-        section={activeSection}
-        onCreateNote={handleCreateNote}
-      />
+      <NoteList section={activeSection} />
 
       {/* Pane 3: Editor */}
       <div className="flex-1 flex flex-col min-w-0">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Save, Search, Check, Command, X, Trash2 } from "lucide-react";
 import { useNotesStore } from "../stores/notes";
 
@@ -10,11 +10,16 @@ export default function TopBar({ onSearch }: TopBarProps) {
   const { isDirty, saveNote, activeNote, closeNote, deleteNote } = useNotesStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // Close modal if note gets cleared (e.g., after archive)
+  useEffect(() => {
+    if (!activeNote) setShowDeleteConfirm(false);
+  }, [activeNote]);
+
   const handleDelete = async () => {
-    if (activeNote) {
-      await deleteNote(activeNote.id);
-      setShowDeleteConfirm(false);
-    }
+    if (!activeNote) return;
+    const id = activeNote.id;
+    setShowDeleteConfirm(false); // close modal immediately
+    await deleteNote(id);
   };
 
   return (

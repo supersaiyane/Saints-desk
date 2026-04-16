@@ -111,14 +111,17 @@ export const useNotesStore = create<NotesState>((set, get) => ({
 
   deleteNote: async (id: string) => {
     try {
+      const { activeNote } = get();
+      const sectionToRefresh = activeNote?.section;
+
       await api.deleteNote(id);
-      const { activeNoteId, activeNote } = get();
-      if (activeNoteId === id) {
-        set({ activeNote: null, activeNoteId: null, isDirty: false });
-      }
-      // Refresh sidebar
-      if (activeNote) {
-        await get().fetchSectionNotes(activeNote.section);
+
+      // Clear editor
+      set({ activeNote: null, activeNoteId: null, isDirty: false });
+
+      // Refresh the section note list and dashboard counts
+      if (sectionToRefresh) {
+        await get().fetchSectionNotes(sectionToRefresh);
       }
       await get().fetchDashboard();
     } catch (e) {

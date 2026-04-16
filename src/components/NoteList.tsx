@@ -1,17 +1,33 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { useNotesStore } from "../stores/notes";
 import type { NotePreview } from "../api/client";
-import { useState } from "react";
 
 interface NoteListProps {
   section: string | null;
-  onCreateNote: () => void;
 }
 
-export default function NoteList({ section, onCreateNote }: NoteListProps) {
-  const { sectionNotes, activeNoteId, fetchSectionNotes, selectNote } = useNotesStore();
+export default function NoteList({ section }: NoteListProps) {
+  const { sectionNotes, activeNoteId, fetchSectionNotes, selectNote, createNote } = useNotesStore();
   const [filter, setFilter] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const newTitleRef = useRef<HTMLInputElement>(null);
+
+  const handleQuickCreate = async () => {
+    if (!newTitle.trim()) { setIsCreating(false); return; }
+    const targetSection = section && !section.startsWith("__") ? section : "projects";
+    const note = await createNote(targetSection, newTitle.trim());
+    await selectNote(note.id);
+    setNewTitle("");
+    setIsCreating(false);
+  };
+
+  useEffect(() => {
+    if (isCreating) {
+      setTimeout(() => newTitleRef.current?.focus(), 50);
+    }
+  }, [isCreating]);
 
   // Determine section label
   const sectionLabel = section === null ? "All Notes"
@@ -66,8 +82,9 @@ export default function NoteList({ section, onCreateNote }: NoteListProps) {
           <div className="flex items-center gap-1">
             <span className="text-[12px] text-[var(--text-muted)] tabular-nums">{filtered.length}</span>
             <button
-              onClick={onCreateNote}
+              onClick={() => setIsCreating(true)}
               className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-black/5 text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+              title={`New note in ${sectionLabel}`}
             >
               <Plus size={15} strokeWidth={2.5} />
             </button>
@@ -87,9 +104,28 @@ export default function NoteList({ section, onCreateNote }: NoteListProps) {
         </div>
       </div>
 
+      {/* Inline create */}
+      {isCreating && (
+        <div className="px-4 pb-2">
+          <input
+            ref={newTitleRef}
+            type="text"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleQuickCreate();
+              if (e.key === "Escape") { setIsCreating(false); setNewTitle(""); }
+            }}
+            onBlur={handleQuickCreate}
+            placeholder="Note title — Enter to create"
+            className="w-full px-3 py-2 text-[13px] bg-blue-50 border border-[var(--accent)]/30 rounded-lg outline-none placeholder:text-[var(--text-muted)] focus:ring-2 focus:ring-[var(--accent)]/20"
+          />
+        </div>
+      )}
+
       {/* Note list */}
       <div className="flex-1 overflow-y-auto px-2 pb-2">
-        {groups.length === 0 && (
+        {groups.length === 0 && !isCreating && (
           <p className="px-3 py-8 text-[13px] text-[var(--text-muted)] text-center">
             No notes{filter ? " match your filter" : " yet"}. Press Cmd+N to create one.
           </p>
