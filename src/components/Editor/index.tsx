@@ -4,6 +4,8 @@ import { useNotesStore } from "../../stores/notes";
 import { createExtensions } from "./extensions";
 import { serializeToMarkdown } from "./MarkdownSerializer";
 import SlashMenu from "./SlashMenu";
+import Toolbar from "./Toolbar";
+import SelectionPopup from "./SelectionPopup";
 
 export default function Editor() {
   const { activeNote, updateBody, saveNote, isDirty } = useNotesStore();
@@ -110,28 +112,40 @@ export default function Editor() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[var(--surface)]">
       {/* Title area */}
-      <div className="px-10 pt-8 pb-3">
-        <h1 className="text-[26px] font-bold text-[var(--text-primary)] tracking-tight leading-tight">
+      <div className="px-10 pt-6 pb-2">
+        <h1 className="text-[24px] font-bold text-[var(--text-primary)] tracking-tight leading-tight">
           {activeNote.title}
         </h1>
-        {activeNote.tags.length > 0 && (
-          <div className="flex items-center gap-1.5 mt-2.5">
-            {activeNote.tags.map((tag) => (
-              <span
-                key={tag}
-                className="text-[11px] font-medium text-[var(--accent)] bg-blue-50 px-2 py-0.5 rounded-full"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-2 mt-1.5">
+          <span className="text-[11px] text-[var(--text-muted)] capitalize">{activeNote.section}</span>
+          {activeNote.tags.length > 0 && (
+            <>
+              <span className="text-[var(--text-muted)]">·</span>
+              {activeNote.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="text-[11px] font-medium text-[var(--accent)] bg-blue-50 px-2 py-0.5 rounded-full"
+                >
+                  {tag}
+                </span>
+              ))}
+            </>
+          )}
+        </div>
       </div>
 
+      {/* Persistent Toolbar */}
+      {editor && <Toolbar editor={editor} />}
+
       {/* Tiptap Editor */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-10 py-4 max-w-none">
-        <EditorContent editor={editor} />
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="max-w-[720px] mx-auto px-10 py-6">
+          <EditorContent editor={editor} />
+        </div>
       </div>
+
+      {/* Selection Popup (Bubble Menu) */}
+      {editor && <SelectionPopup editor={editor} />}
 
       {/* Slash Menu */}
       {editor && (
@@ -142,6 +156,11 @@ export default function Editor() {
           position={slashMenu.position}
         />
       )}
+
+      {/* Status footer */}
+      <div className="shrink-0 h-6 border-t border-[var(--border-subtle)] flex items-center justify-end px-4 text-[10px] text-[var(--text-muted)] bg-[#fafafa]">
+        {isDirty ? "Unsaved changes" : "Saved"}
+      </div>
     </div>
   );
 }

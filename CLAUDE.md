@@ -1466,4 +1466,420 @@ Overlap is OK. When in doubt, record in both.
 - User data (notes, personal info). `base_docs/` is about the *project*, not the *user*.
 - Secrets or tokens. Obvious, but worth saying.
 
+
+
+# Saint's Desk — CLAUDE.md §8 ADDENDUM (UI/UX Revision)
+
+> **Purpose:** Replace §8 "UI / UX Specification" in the existing Saint's Desk CLAUDE.md with this expanded version. Also update §16 Phase 4 + Phase 5 hours per §8.11. Do not modify any other section.
+>
+> **Decision authority:** This addendum is binding. It supersedes the original §8 in full.
+>
+> **Effective date:** 2026-04-16.
+
+---
+
+## §8. UI / UX Specification (REVISED)
+
+### §8.1 Design intent
+
+Saint's Desk's UI models itself on **Apple Notes on macOS** — three-pane layout, permanent top toolbar, time-grouped note list — augmented with **Notion-style conventions** where they add value: a floating selection popup for inline formatting, and a slash menu for block insertion.
+
+The visual goal is **neutral, well-considered, native-feeling on macOS.** Claude Code has discretion on exact palette values (a well-chosen neutral grayscale with a single accent), font choices (system fonts preferred — SF Pro on Mac, Inter as fallback), spacing, and micro-interactions. Defaults should feel like something you'd ship, not a prototype.
+
+Visual references for Claude Code to study:
+- Apple Notes for layout and toolbar presence
+- Notion for the bubble menu / selection popup pattern and slash menu
+- Linear for polish and keyboard-first ergonomics
+
+Saint's Desk is **not** a copy of any of these — it is its own product with a distinct voice. But the interaction models are borrowed deliberately.
+
+### §8.2 Three-pane layout
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  [◀ ▶]  Saint's Desk                                        [🔍] [⌘K] [⚙]   │  ← top bar
+├───────────────┬──────────────────────┬──────────────────────────────────────┤
+│  SECTIONS     │  NOTE LIST           │  EDITOR                              │
+│  ~220px       │  ~320px              │  fills rest of window                │
+│               │                      │                                      │
+│  ⌂ All Notes  │  🔍 Filter this list │  [Title]                             │
+│   (48)        │                      │  ┌─ persistent toolbar ────────────┐ │
+│               │  TODAY               │  │[¶▾][A▾][●◉◎]│[⬅️⬆️➡️]│[▤📎🔗</>—]│[↶↷]│ │
+│  📌 PINNED    │  • 2026-04-16        │  └────────────────────────────────┘ │
+│   (3)         │    "Jogi Explains…"  │                                      │
+│               │                      │  Body (Tiptap):                      │
+│   Today       │  YESTERDAY           │                                      │
+│   Week        │  • 2026-04-15        │  Users see formatted rich text here. │
+│   Projects(4) │    "Fixed the OAuth" │  Selection popup appears above any   │
+│   Ideas  (12) │                      │  highlighted text, slash menu on /.  │
+│   Content (3) │  PREVIOUS 7 DAYS     │                                      │
+│   Metrics (2) │  • 2026-04-12        │                                      │
+│   Reference(1)│    "Vertisystem log" │                                      │
+│               │  • 2026-04-10        │                                      │
+│  🗑 Archived  │                      │                                      │
+│   (5)         │  PREVIOUS 30 DAYS    │                                      │
+│               │  • 2026-03-29        │                                      │
+│               │                      │                                      │
+│               │  MARCH 2026          │                                      │
+│               │  • 2026-03-14        │                                      │
+└───────────────┴──────────────────────┴──────────────────────────────────────┘
+```
+
+**Pane specifications:**
+
+| Pane | Width | Resize | Collapse |
+|------|-------|--------|----------|
+| Sections | 220 px default, 180–320 drag range | Yes, persisted | Yes (⌘+Shift+S), icon-only strip at 48 px |
+| Note list | 320 px default, 260–480 drag range | Yes, persisted | Yes (⌘+Shift+L) |
+| Editor | Fills remaining | — | Never |
+
+Drag handles are invisible until hover; show a thin 1 px separator normally. Pane widths persist across app restarts via `~/saintsdesk/.saintsdesk/config.yaml`.
+
+### §8.3 Sections pane (left)
+
+Top-to-bottom contents:
+
+1. **All Notes** — matches every non-archived note across sections. Shows total count.
+2. **📌 Pinned** — group containing any note with `pinned: true`, regardless of section. Expand/collapse. Count shown.
+3. **Section list** — the 7 Command Center sections in fixed order: Today, Week, Projects, Ideas, Content, Metrics, Reference. Each shows the note count on the right. Icons optional (Claude Code discretion — keep them subtle or omit entirely).
+4. **🗑 Archived** — matches `archived: true` notes. Separate bucket, visually de-emphasized.
+
+Selected section is highlighted with a neutral accent fill. Keyboard navigation: ↑/↓ to move, Enter to select.
+
+Right-click (or two-finger tap) on a section opens a context menu: "New note here", "Collapse", "Sort order…".
+
+### §8.4 Note list pane (middle)
+
+Header row at the top of the pane:
+- Section name in bold (e.g., "Projects")
+- Count in parentheses (e.g., "4 notes")
+- `+` button to create a new note in this section
+- Below: a search input labeled "Filter this list" (scoped to the current section — use global search, Cmd+Shift+F, for cross-section search)
+
+Below the header, the note list, **grouped by time buckets computed from `updated_at`**:
+
+| Group         | Range                                                   |
+|---------------|---------------------------------------------------------|
+| Today         | Notes updated today                                     |
+| Yesterday     | Notes updated yesterday                                 |
+| Previous 7 Days | Notes updated in the last 7 days, excluding today+yesterday |
+| Previous 30 Days | Notes updated 8–30 days ago                           |
+| Monthly       | Older notes, grouped by month (e.g., "March 2026")      |
+
+Group headers are sticky (they pin to the top when scrolling past). Within each group, notes are ordered `updated_at DESC`.
+
+Each note item displays:
+- **Title** (bold, 1 line, truncated with ellipsis)
+- **Timestamp** (relative for today/yesterday, date for older: "4:01 PM", "Yesterday", "Apr 12")
+- **Preview** (one line, first ~120 chars of body, truncated)
+- If pinned: a subtle 📌 icon beside the title
+
+Selected note is highlighted. Keyboard: ↑/↓ moves selection, Enter focuses the editor.
+
+Right-click on a note: "Pin / Unpin", "Archive", "Move to section…", "Delete permanently".
+
+Special section behaviors:
+- **"Today" section** — note list shows the one-per-day Today pages, newest first. No time grouping (dates are already the titles).
+- **"Week" section** — same but ISO weeks.
+- **"All Notes"** — time grouping works as above; pulls from all sections.
+
+### §8.5 Editor pane (right)
+
+Top-to-bottom structure:
+
+1. **Title bar** — the note's title as editable H1. Click to edit; Enter commits.
+2. **Section + tag strip** (small, subtle) — shows which section the note is in, plus existing tags as chips. `+` to add tag.
+3. **Persistent toolbar** (see §8.6) — always visible, sticks below the title strip.
+4. **Body editor** — Tiptap surface. Scrolls. Generous padding. Max content width ~720 px centered for readability.
+5. **Status footer** (subtle, bottom-right) — last-saved indicator ("Saved", "Saving…", "Unsaved"), word count optional.
+
+**Empty state:** when no note is selected, editor shows a minimal prompt: "Select a note, or press ⌘N to create one."
+
+### §8.6 Persistent toolbar (full spec)
+
+Always visible at the top of the editor. Horizontal row of buttons with small divider lines between groups.
+
+**Group 1 — Paragraph style dropdown:**
+A single button showing the current block type (e.g., "Body"). Click opens a dropdown:
+- Title (maps to H1)
+- Heading (H2)
+- Subheading (H3)
+- Body (default paragraph)
+- Monospaced (code block, no language)
+- Bulleted list
+- Numbered list
+- Dashed list (rendered as `- ` bullets but with dash styling)
+- Checklist (task list)
+
+**Group 2 — Color (divider before):**
+- Text color picker — small icon, opens 9-color palette on click: black (default), gray, red, orange, yellow, green, blue, purple, pink
+- Highlight color picker — same palette, applied as background
+
+Choice is applied to current selection if any, else to the current block.
+
+**Group 3 — Alignment (divider before):**
+- Align left (default)
+- Align center
+- Align right
+
+(No justify — ragged-right is cleaner for notes.)
+
+**Group 4 — Quick inserts (divider before):**
+- Insert table
+- Insert image (opens file picker; clipboard paste + drag-drop also supported directly in editor)
+- Insert link (opens small URL input)
+- Insert code block (with language selector)
+- Insert horizontal rule
+
+**Group 5 — Undo / redo (divider before, right-aligned):**
+- Undo (⌘Z)
+- Redo (⌘⇧Z)
+
+**State reflection:** the toolbar reflects the state at the cursor. If cursor is in a heading, the paragraph dropdown shows "Heading". If selection is bold, the inline-bold state is highlighted in the selection popup (not here). Toolbar buttons for active block types get a subtle active state.
+
+**Disabled states:** if a quick-insert isn't valid at the cursor position (e.g., insert table inside a code block), the button is greyed out, not hidden.
+
+### §8.7 Selection popup (bubble menu)
+
+Floats above selected text. Appears when selection length ≥ 1 character. Fades in ~80 ms, fades out on deselect or editor blur.
+
+**Buttons, left to right:**
+- **B** — Bold
+- **I** — Italic
+- **U** — Underline
+- **S** — Strikethrough
+- **<>** — Inline code
+- **🔗** — Link (opens inline URL input; if selection is already a link, shows edit/remove)
+- **🖍** — Highlight color picker (same 9-color palette)
+- **▾ Turn into** — dropdown, promotes the entire containing block (not just the selection) to: H1 / H2 / H3 / Quote / Code block / Bulleted / Numbered / Checklist
+
+Active states reflect the selection's current formatting (Bold is highlighted if selection is bold).
+
+**Interaction rules:**
+- The popup does not appear for cursor-only (zero-range) positions.
+- The popup does not block keyboard shortcuts. Cmd+B works the same whether popup is visible or not.
+- The popup closes on Escape, on click elsewhere, or on cursor change without selection.
+- The popup is positioned above the selection; if no room above, below.
+
+### §8.8 Slash menu
+
+Typing `/` at the start of a block (or after whitespace in an empty block) opens a searchable dropdown. User types to filter, Enter to select.
+
+**Items:**
+
+| Group       | Commands                                                                |
+|-------------|-------------------------------------------------------------------------|
+| Text        | Body, Heading 1, Heading 2, Heading 3, Quote                            |
+| Lists       | Bulleted list, Numbered list, Dashed list, Checklist                    |
+| Inserts     | Table, Image, Link, Code block, Horizontal rule                         |
+| Advanced    | Emoji (opens OS picker), Inline code                                    |
+
+Each item shows an icon, label, and keyboard hint where relevant (e.g., "Heading 1 · ⌘1").
+
+Slash menu closes on Escape or whitespace/non-matching character.
+
+### §8.9 Keyboard shortcuts
+
+Complete list (all work regardless of toolbar visibility):
+
+| Shortcut            | Action                                            |
+|---------------------|---------------------------------------------------|
+| ⌘K                  | Command palette (app-level)                       |
+| ⌘F                  | In-editor find                                    |
+| ⌘⇧F                 | Global full-text search (cross-section)           |
+| ⌘N                  | New note (asks which section)                     |
+| ⌘⇧N                 | Quick-capture Idea modal                          |
+| ⌘⇧S                 | Toggle sections pane                              |
+| ⌘⇧L                 | Toggle note list pane                             |
+| ⌘B / ⌘I / ⌘U        | Bold / italic / underline                         |
+| ⌘⇧X                 | Strikethrough                                     |
+| ⌘E                  | Inline code                                       |
+| ⌘K (in editor)      | Insert / edit link                                |
+| ⌘/                  | Toggle checkbox on current line                   |
+| ⌘]                  | Indent                                            |
+| ⌘[                  | Outdent                                           |
+| /                   | Slash menu                                        |
+| ⌘1 / ⌘2 / ⌘3        | H1 / H2 / H3                                      |
+| ⌘0                  | Body (demote back to paragraph)                   |
+| ⌘⇧7                 | Numbered list                                     |
+| ⌘⇧8                 | Bulleted list                                     |
+| ⌘⇧9                 | Checklist                                         |
+| ⌘T                  | Append to today's note (opens Today, focuses end) |
+| ⌘Z / ⌘⇧Z            | Undo / redo                                       |
+| ⌘↑ / ⌘↓             | Jump to start / end of note                       |
+| Tab / ⇧Tab in list  | Indent / outdent list item                        |
+| Escape              | Close popup / slash menu / modal                  |
+
+### §8.10 Command palette (⌘K)
+
+Spotlight-style modal. Frosted-glass backdrop. Centered at top-third of window.
+
+Contents (searchable via typing):
+- **Recent notes** (top 5) — fuzzy-match by title
+- **All notes** — fuzzy-match by title
+- **Commands:**
+  - New note (in current section)
+  - New note in… (opens section picker)
+  - Open today
+  - Open this week
+  - Go to… (section selector)
+  - Archive current note
+  - Pin / unpin current note
+  - Move current note to section…
+  - Reindex (with confirm)
+  - Open data folder in Finder
+  - Toggle git auto-commit
+  - Show shortcuts cheatsheet
+
+Items are ranked: commands matching the query exactly appear first, then recent notes, then note title fuzzy matches.
+
+### §8.11 Quick capture (⌘⇧N)
+
+Small modal (roughly 500 × 320 px), centered. Single textarea with placeholder "Capture an idea…". Minimal chrome.
+
+Behavior:
+- Enter creates an idea note at `ideas/<timestamp>.md` with the text as body. Auto-title from the first line (first 60 chars, stripped of markdown).
+- Shift+Enter for newline within the capture.
+- Escape discards.
+- Modal does not take over the current editor — whatever note you were in is unchanged.
+
+### §8.12 Today / Week auto-templates
+
+Unchanged from original spec. On first access per day / week, backend creates the page from a template. See original §4.3 examples.
+
+### §8.13 Responsive behavior (desktop only, v0.1)
+
+Minimum window size: 900 × 600. Below that, the note list pane can collapse to icon strip (48 px). Below 700 px width, sections pane collapses too. This is defensive; most users will run the app at 1200+ px.
+
+No mobile UI in v0.1. iPhone access via iCloud-synced markdown in an external app (iA Writer, Obsidian Mobile).
+
+### §8.14 Drag-and-drop
+
+- **Image into editor:** uploaded via `/attachments`, inserted at cursor.
+- **Note between sections:** drag from note list onto a section in the left pane → moves file to that section's folder, updates `section` in frontmatter.
+- **Note pinning:** drag onto the "📌 Pinned" group → sets `pinned: true`. Drag off → unsets.
+
+### §8.15 Accessibility baseline
+
+Not full WCAG in v0.1, but these minimums:
+- All interactive elements reachable via Tab
+- Focus ring visible (not suppressed)
+- Popup and slash menu navigable with arrow keys
+- Color contrast ≥ 4.5:1 for body text, ≥ 3:1 for UI chrome
+- No information conveyed by color alone (e.g., active states must also show via font weight or border, not just color)
+
+### §8.16 Error / empty / loading states
+
+- **Empty section:** "No notes in [Section] yet. Press ⌘N to create one."
+- **Empty note list (filtered):** "No notes match your filter." + "Clear filter" button
+- **Editor opening a not-yet-loaded note:** brief skeleton loader (title + 3 lines); avoid flash of empty content
+- **Save error:** toast in bottom-right with error code, retry button, and "Open data folder" link
+- **File conflict (external edit + local edit):** modal with diff view, "Keep mine" / "Keep external" / "Let me edit manually" (opens both in text area)
+
+### §8.17 Tauri-specific considerations
+
+- Use Tauri's native window chrome on macOS (traffic lights: red/yellow/green at top-left). Don't reinvent.
+- Full-screen supported via the green traffic light.
+- App should support macOS dark mode out of the box; if Claude Code doesn't have time to build both, ship light mode first and flag dark mode for v0.1.1.
+- Image loading via `tauri://` or `convertFileSrc` — direct `file://` URLs don't work in the WebView.
+
+### §8.18 What stays from original §8
+
+- Today + Week auto-template content
+- Quick capture behavior
+- Command palette general shape
+
+### §8.19 What is added by this addendum
+
+- Three-pane layout (was two-pane)
+- Persistent top toolbar with 5 button groups
+- Selection popup / bubble menu
+- Time-based note list grouping
+- Sections pane + "All Notes" + "Pinned" + "Archived" virtual buckets
+- Text color, highlight color, alignment controls
+- Drag-and-drop between sections
+- Explicit pane-resize and collapse behavior
+
+### §8.20 Scope impact on §16 Phase 4 + Phase 5
+
+Original Phase 4 (frontend foundation) — 6–8 hrs. **Revised: 10–12 hrs.**
+- Three-pane layout vs two-pane (+2 hrs)
+- Virtual buckets for All Notes, Pinned, Archived (+1 hr)
+- Time-bucket grouping in note list (+1 hr)
+- Drag-and-drop between sections (+1 hr)
+
+Original Phase 5 (rich editor) — 8–10 hrs. **Revised: 14–18 hrs.**
+- Persistent toolbar with full button set (+3 hrs)
+- Selection popup / bubble menu (+2 hrs)
+- Text color + highlight + alignment Tiptap extensions (+1 hr)
+- Turn-into dropdown inside popup (+1 hr)
+- Toolbar state reflection (active states) (+1 hr)
+- Additional keyboard shortcut bindings (+1 hr)
+
+**Revised v0.1 total: 41–51 hours** (up from 33–43). Still fits two weekends if Gurpreet commits 10–12 hours each of Saturday and Sunday × 2, and Claude Code handles the bulk of implementation.
+
+### §8.21 Tiptap extension additions
+
+In addition to those specified in the main CLAUDE.md §3.2, add:
+
+| Package                                | Purpose                                |
+|----------------------------------------|----------------------------------------|
+| `@tiptap/extension-bubble-menu`        | Selection popup framework              |
+| `@tiptap/extension-color`              | Text color                             |
+| `@tiptap/extension-text-style`         | Required by color extension            |
+| `@tiptap/extension-highlight`          | Background highlight                   |
+| `@tiptap/extension-text-align`         | Left / center / right alignment        |
+| `@tiptap/extension-underline`          | Underline (not in starter-kit)         |
+| `@tiptap/extension-horizontal-rule`    | HR (may be in starter-kit; verify)     |
+
+Markdown round-trip serializer must handle:
+- Text color → rendered in HTML, dropped when exporting to standard markdown (color is a display-only concern; preserved in a special HTML comment for round-trip fidelity)
+- Highlight → rendered in HTML, markdown uses `==text==` syntax (GFM-adjacent; we emit and parse this)
+- Alignment → preserved as HTML div wrappers in markdown (ugly but honest)
+
+**Design note:** text color and highlight are deliberately "display polish" — they round-trip within Saint's Desk but gracefully degrade if the file is opened in a plain markdown editor. No reader loses content; they just see uncolored text.
+
+### §8.22 Acceptance criteria additions
+
+For Phase 4 completion (additive to existing §18 Phase 4 criteria):
+- Three-pane layout renders with correct default widths, both sidebars collapsible via keyboard shortcuts.
+- Sections pane shows counts, "All Notes", "Pinned", and "Archived" virtual buckets populate correctly.
+- Note list groups by time (Today / Yesterday / Previous 7 / Previous 30 / Monthly) correctly.
+- Drag-and-drop a note from one section to another updates frontmatter and moves the file on disk.
+
+For Phase 5 completion (additive to existing §18 Phase 5 criteria):
+- Persistent toolbar renders all 5 groups of buttons, reflects current block state.
+- Selection popup appears within 100 ms of selection, positions above selected text, respects viewport.
+- All keyboard shortcuts in §8.9 fire correctly and do not conflict with macOS system shortcuts.
+- Text color and highlight apply correctly, persist across save/reload, round-trip through markdown.
+- Slash menu coexists with toolbars — typing `/` always triggers it regardless of toolbar state.
+
+---
+
+## End of §8 addendum
+
+Paste this verbatim into `base_docs/ADR.md` as ADR-005:
+
+```markdown
+## ADR-005 — UI upgraded to Apple-Notes three-pane + Notion-style dual toolbars
+- **Date:** 2026-04-16
+- **Status:** Accepted
+- **Context:** Original §8 specified a minimal two-pane UI with slash-menu-only formatting. Gurpreet reviewed Apple Notes' interaction model and requested a richer UI.
+- **Decision:** Replace §8 entirely with three-pane layout, persistent toolbar, selection bubble menu, and time-based note list grouping. Keep slash menu.
+- **Consequences:**
+  - (+) Closer to the daily-use experience Gurpreet wants
+  - (+) Discoverable formatting without killing keyboard ergonomics
+  - (−) Phase 4+5 scope expands by ~8 hours; v0.1 total becomes 41–51 hrs
+  - (−) More UI surface area to iterate on; expect v0.1.1/v0.1.2 polish passes
+```
+
+Also update `base_docs/features.md` under "v0.1 In progress" to add:
+- Three-pane layout (sections + note list + editor)
+- Persistent formatting toolbar
+- Selection bubble menu
+- Time-based note list grouping
+- Text color, highlight, alignment
+
+And update `base_docs/CodeMap.md` once Phase 4+5 land with the new component files under `src/components/` (Toolbar, BubbleMenu, NoteList, SectionsPane, etc.).
+
 — end of CLAUDE.md —

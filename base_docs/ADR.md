@@ -52,3 +52,14 @@
 - **Consequences:**
   - (+) uv is fast and deterministic
   - (+) npm is universal default
+
+## ADR-006 — UI upgraded to Apple-Notes three-pane + Notion-style dual toolbars
+- **Date:** 2026-04-16
+- **Status:** Accepted
+- **Context:** Original §8 specified a minimal two-pane UI with slash-menu-only formatting. Gurpreet reviewed Apple Notes' interaction model and requested a richer UI.
+- **Decision:** Replace §8 entirely with three-pane layout, persistent toolbar, selection bubble menu, and time-based note list grouping. Keep slash menu.
+- **Consequences:**
+  - (+) Closer to the daily-use experience Gurpreet wants
+  - (+) Discoverable formatting without killing keyboard ergonomics
+  - (-) Phase 4+5 scope expands by ~8 hours; v0.1 total becomes 41-51 hrs
+  - (-) More UI surface area to iterate on; expect v0.1.1/v0.1.2 polish passes

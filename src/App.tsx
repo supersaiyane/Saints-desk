@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import Sidebar from "./components/Sidebar";
+import SectionsPane from "./components/SectionsPane";
+import NoteList from "./components/NoteList";
 import TopBar from "./components/TopBar";
 import Editor from "./components/Editor";
 import QuickCapture from "./components/QuickCapture";
@@ -7,10 +8,16 @@ import CommandPalette from "./components/CommandPalette";
 import { useNotesStore } from "./stores/notes";
 
 function App() {
-  const { createNote, selectNote, snapshot, error, clearError } = useNotesStore();
+  const { createNote, selectNote, snapshot, fetchDashboard, error, clearError } = useNotesStore();
+  const [activeSection, setActiveSection] = useState<string | null>("projects");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showQuickCapture, setShowQuickCapture] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+
+  // Fetch dashboard on mount
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -58,8 +65,21 @@ function App() {
   );
 
   return (
-    <div className="flex h-screen bg-white text-gray-900 overflow-hidden">
-      <Sidebar onCreateNote={handleCreateNote} />
+    <div className="flex h-screen bg-white text-[var(--text-primary)] overflow-hidden">
+      {/* Pane 1: Sections */}
+      <SectionsPane
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
+        onCreateNote={handleCreateNote}
+      />
+
+      {/* Pane 2: Note List */}
+      <NoteList
+        section={activeSection}
+        onCreateNote={handleCreateNote}
+      />
+
+      {/* Pane 3: Editor */}
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar onSearch={() => setShowCommandPalette(true)} />
         <Editor />
