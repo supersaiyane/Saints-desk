@@ -63,3 +63,14 @@
   - (+) Discoverable formatting without killing keyboard ergonomics
   - (-) Phase 4+5 scope expands by ~8 hours; v0.1 total becomes 41-51 hrs
   - (-) More UI surface area to iterate on; expect v0.1.1/v0.1.2 polish passes
+
+## ADR-007 — Dynamic sections (custom categories) replacing fixed Section enum
+- **Date:** 2026-04-16
+- **Status:** Accepted
+- **Context:** User wanted to create custom categories beyond the 7 built-in sections. The Section StrEnum was hardcoded.
+- **Decision:** Change `Note.section` from `Section` enum to `str`. Keep `Section` enum for built-in 7 (used by scaffold and dashboard). Add `GET/POST /sections` endpoints. SectionsPane fetches from API dynamically.
+- **Consequences:**
+  - (+) Users can create any category (e.g., "journal", "work", "personal")
+  - (+) Categories are just folders on disk — zero magic
+  - (-) Some type safety lost (string vs enum)
+  - (-) Custom categories don't have dedicated icons (use generic Folder)
