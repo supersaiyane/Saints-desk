@@ -18,7 +18,11 @@ def cli() -> None:
 def serve(host: str, port: int, mcp_only: bool, transport: str) -> None:
     """Start the Saint's Desk server."""
     if mcp_only:
-        click.echo("MCP server mode — not yet implemented (Phase 3)")
+        import asyncio
+
+        from saints_desk.mcp.server import run_mcp_stdio
+
+        asyncio.run(run_mcp_stdio())
         return
 
     import uvicorn

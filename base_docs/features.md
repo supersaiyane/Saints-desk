@@ -3,13 +3,19 @@
 > All features, with status. Source of truth for "does Saint's Desk do X?"
 
 ## v0.1 Shipped
-(None yet — Phase 0 scaffold only.)
+- [x] Markdown store with atomic writes (Phase 1)
+- [x] SQLite FTS5 index (Phase 1)
+- [x] 7-section Command Center scaffolding (Phase 1)
+- [x] File watcher for external changes (Phase 1)
+- [x] NotesService CRUD + search + append (Phase 2)
+- [x] DashboardService with auto-create today/week (Phase 2)
+- [x] AttachmentsService with path traversal protection (Phase 2)
+- [x] REST API — 15 endpoints (Phase 2)
+- [x] SSE events for real-time updates (Phase 2)
+- [x] 10 MCP tools (Phase 3)
+- [x] MCP stdio server (Phase 3)
 
 ## v0.1 In progress
-- [ ] Markdown store with atomic writes
-- [ ] SQLite FTS5 index
-- [ ] 7-section Command Center scaffolding
-- [ ] 10 MCP tools
 - [ ] Tiptap rich editor
 - [ ] Tauri desktop shell
 
