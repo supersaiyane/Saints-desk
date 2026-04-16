@@ -1,12 +1,57 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import { useNotesStore } from "../../stores/notes";
+import { createExtensions } from "./extensions";
+import { serializeToMarkdown } from "./MarkdownSerializer";
+import SlashMenu from "./SlashMenu";
 
 export default function Editor() {
   const { activeNote, updateBody, saveNote, isDirty } = useNotesStore();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [slashMenu, setSlashMenu] = useState<{
+    isOpen: boolean;
+    position: { top: number; left: number };
+  }>({ isOpen: false, position: { top: 0, left: 0 } });
 
-  // Auto-save on debounce
+  const editor = useEditor({
+    extensions: createExtensions(),
+    content: "",
+    onUpdate: ({ editor: ed }) => {
+      const md = serializeToMarkdown(ed.getJSON());
+      updateBody(md);
+      scheduleSave();
+    },
+    editorProps: {
+      handleKeyDown: (_view, event) => {
+        if (event.key === "/" && !slashMenu.isOpen) {
+          // Get cursor position for menu placement
+          const { top, left } = _view.coordsAtPos(
+            _view.state.selection.from,
+          );
+          setTimeout(() => {
+            setSlashMenu({
+              isOpen: true,
+              position: { top: top + 24, left },
+            });
+          }, 0);
+        }
+        return false;
+      },
+    },
+  });
+
+  // Set editor content when active note changes
+  useEffect(() => {
+    if (editor && activeNote) {
+      // Prevent update loop: only set content if it actually changed
+      const currentMd = serializeToMarkdown(editor.getJSON());
+      if (currentMd !== activeNote.body) {
+        editor.commands.setContent(markdownToHtml(activeNote.body));
+      }
+    }
+  }, [editor, activeNote?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-save debounce
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -31,18 +76,14 @@ export default function Editor() {
   // Cleanup timer
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, []);
 
   // Save before unload
   useEffect(() => {
     const handler = () => {
-      if (isDirty) {
-        saveNote();
-      }
+      if (isDirty) saveNote();
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
@@ -63,9 +104,7 @@ export default function Editor() {
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Title */}
       <div className="px-8 pt-6 pb-2">
-        <h1 className="text-2xl font-bold text-gray-900 outline-none">
-          {activeNote.title}
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">{activeNote.title}</h1>
         <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
           <span>{activeNote.section}</span>
           {activeNote.tags.length > 0 && (
@@ -84,20 +123,137 @@ export default function Editor() {
         </div>
       </div>
 
-      {/* Body */}
-      <div className="flex-1 overflow-y-auto px-8 py-4">
-        <textarea
-          ref={textareaRef}
-          value={activeNote.body}
-          onChange={(e) => {
-            updateBody(e.target.value);
-            scheduleSave();
-          }}
-          className="w-full h-full min-h-[500px] resize-none outline-none text-gray-800 font-mono text-sm leading-relaxed"
-          placeholder="Start writing..."
-          spellCheck={false}
-        />
+      {/* Tiptap Editor */}
+      <div className="flex-1 overflow-y-auto px-8 py-4 prose prose-sm max-w-none">
+        <EditorContent editor={editor} />
       </div>
+
+      {/* Slash Menu */}
+      {editor && (
+        <SlashMenu
+          editor={editor}
+          isOpen={slashMenu.isOpen}
+          onClose={() => setSlashMenu({ ...slashMenu, isOpen: false })}
+          position={slashMenu.position}
+        />
+      )}
     </div>
   );
+}
+
+/**
+ * Simple markdown → HTML for Tiptap's setContent.
+ * Handles common constructs. Tiptap parses HTML well.
+ */
+function markdownToHtml(md: string): string {
+  let html = md;
+
+  // Code blocks (must be done before inline code)
+  html = html.replace(
+    /```(\w*)\n([\s\S]*?)```/g,
+    (_match, lang, code) =>
+      `<pre><code class="language-${lang}">${escapeHtml(code.trim())}</code></pre>`,
+  );
+
+  // Headings
+  html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+  html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+  html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>");
+
+  // Task lists
+  html = html.replace(
+    /^- \[x\] (.+)$/gm,
+    '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked /><span>$1</span></label></li></ul>',
+  );
+  html = html.replace(
+    /^- \[ \] (.+)$/gm,
+    '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><label><input type="checkbox" /><span>$1</span></label></li></ul>',
+  );
+
+  // Unordered lists
+  html = html.replace(/^- (.+)$/gm, "<li>$1</li>");
+  html = html.replace(/(<li>.*<\/li>\n?)+/g, (match) => {
+    if (match.includes('data-type="taskItem"')) return match;
+    return `<ul>${match}</ul>`;
+  });
+
+  // Bold, italic, inline code, strikethrough
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  html = html.replace(/~~(.+?)~~/g, "<s>$1</s>");
+  html = html.replace(/`(.+?)`/g, "<code>$1</code>");
+
+  // Links
+  html = html.replace(
+    /\[(.+?)\]\((.+?)\)/g,
+    '<a href="$2">$1</a>',
+  );
+
+  // Images
+  html = html.replace(
+    /!\[(.+?)\]\((.+?)\)/g,
+    '<img src="$2" alt="$1" />',
+  );
+
+  // Blockquotes
+  html = html.replace(/^> (.+)$/gm, "<blockquote><p>$1</p></blockquote>");
+
+  // Horizontal rules
+  html = html.replace(/^---$/gm, "<hr />");
+
+  // Tables (GFM)
+  html = html.replace(
+    /(\|.+\|)\n(\|[\s:|-]+\|)\n((?:\|.+\|\n?)+)/g,
+    (_match, headerLine: string, _sep: string, bodyLines: string) => {
+      const headers = headerLine
+        .split("|")
+        .filter((c: string) => c.trim())
+        .map((c: string) => `<th>${c.trim()}</th>`)
+        .join("");
+      const rows = bodyLines
+        .trim()
+        .split("\n")
+        .map((line: string) => {
+          const cells = line
+            .split("|")
+            .filter((c: string) => c.trim())
+            .map((c: string) => `<td>${c.trim()}</td>`)
+            .join("");
+          return `<tr>${cells}</tr>`;
+        })
+        .join("");
+      return `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+    },
+  );
+
+  // Paragraphs: wrap remaining non-block lines
+  html = html
+    .split("\n\n")
+    .map((block) => {
+      const trimmed = block.trim();
+      if (
+        !trimmed ||
+        trimmed.startsWith("<h") ||
+        trimmed.startsWith("<ul") ||
+        trimmed.startsWith("<ol") ||
+        trimmed.startsWith("<pre") ||
+        trimmed.startsWith("<blockquote") ||
+        trimmed.startsWith("<hr") ||
+        trimmed.startsWith("<table") ||
+        trimmed.startsWith("<img")
+      ) {
+        return trimmed;
+      }
+      return `<p>${trimmed.replace(/\n/g, "<br />")}</p>`;
+    })
+    .join("");
+
+  return html;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
