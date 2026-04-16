@@ -23,7 +23,7 @@ def create_mcp_server(data_dir: Path | None = None) -> Server:
     if data_dir is not None:
         config = config.model_copy(update={"data_dir": data_dir})
 
-    setup_logging(config.log_level)
+    setup_logging(config.log_level, stderr_only=True)
 
     store = MarkdownStore(config.data_dir)
     indexer = Indexer(config.index_path)
